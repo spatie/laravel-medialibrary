@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\UnableToCopyFile;
@@ -21,7 +22,6 @@ use Spatie\MediaLibrary\MediaCollections\Exceptions\UnreachableUrl;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Tests\TestSupport\RenameOriginalFileNamer;
 use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModel;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 it('can add an file to the default collection', function () {
     $media = $this->testModel
@@ -128,7 +128,7 @@ it('can add an upload to the media library', function () {
         $this->getTestFilesDirectory('test.jpg'),
         'alternativename.jpg',
         'image/jpeg',
-        filesize($this->getTestFilesDirectory('test.jpg'))
+        test: true
     );
 
     $media = $this->testModel
@@ -153,7 +153,7 @@ it('can add an upload to the media library from the current request', function (
         $this->getTestFilesDirectory('test.jpg'),
         'alternativename.jpg',
         'image/jpeg',
-        filesize($this->getTestFilesDirectory('test.jpg'))
+        test: true
     );
 
     $this->withoutExceptionHandling();
@@ -185,13 +185,13 @@ it('can add multiple uploads to the media library from the current request', fun
             $this->getTestJpg(),
             'alternativename.jpg',
             'image/jpeg',
-            filesize($this->getTestJpg())
+            test: true
         ),
         'file-2' => new UploadedFile(
             $this->getTestSvg(),
             'alternativename.svg',
             'image/svg',
-            filesize($this->getTestSvg())
+            test: true
         ),
     ];
 
@@ -225,26 +225,26 @@ it('can add handle file keys that contain an array to the media library from the
             $this->getTestJpg(),
             'alternativename.jpg',
             'image/jpeg',
-            filesize($this->getTestJpg())
+            test: true
         ),
         'file-2' => new UploadedFile(
             $this->getTestSvg(),
             'alternativename.svg',
             'image/svg',
-            filesize($this->getTestSvg())
+            test: true
         ),
         'medias' => [
             new UploadedFile(
                 $this->getTestPng(),
                 'alternativename.png',
                 'image/png',
-                filesize($this->getTestPng())
+                test: true
             ),
             new UploadedFile(
                 $this->getTestWebm(),
                 'alternativename.webm',
                 'video/webm',
-                filesize($this->getTestWebm())
+                test: true
             ),
         ],
     ];
@@ -624,7 +624,7 @@ it('can add an upload to the media library using dot notation', function () {
         $this->getTestFilesDirectory('test.jpg'),
         'alternativename.jpg',
         'image/jpeg',
-        filesize($this->getTestFilesDirectory('test.jpg'))
+        test: true
     );
 
     $result = $this->call('get', 'upload', [], [], ['file' => ['name' => $fileUpload]]);
