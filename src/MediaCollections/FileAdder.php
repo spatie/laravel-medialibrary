@@ -107,6 +107,10 @@ class FileAdder
         }
 
         if ($file instanceof UploadedFile) {
+            if (! $file->isValid()) {
+                throw FileDoesNotExist::create($file->getPathname());
+            }
+
             $this->pathToFile = $file->getPath().'/'.$file->getFilename();
             $this->setFileName($file->getClientOriginalName());
             $this->mediaName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
