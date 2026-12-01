@@ -313,7 +313,7 @@ return [
          * images. By default we optimize for filesize and create variations that each are 30%
          * smaller than the previous one. More info in the documentation.
          *
-         * https://docs.spatie.be/laravel-medialibrary/v9/advanced-usage/generating-responsive-images
+         * https://spatie.be/docs/laravel-medialibrary/v9/responsive-images/getting-started-with-responsive-images
          */
         'width_calculator' => FileSizeOptimizedWidthCalculator::class,
 
