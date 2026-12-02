@@ -2,6 +2,12 @@
 
 All notable changes to `laravel-medialibrary` will be documented in this file
 
+## 11.23.15 - 2026-11-30
+
+* Only add valid uploaded files to a media collection.
+
+**Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.23.14...11.23.15
+
 ## 11.23.14 - 2026-11-23
 
 ### What changed
