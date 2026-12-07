@@ -6,6 +6,7 @@ use Illuminate\Contracts\Filesystem\Factory;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use League\Flysystem\FilesystemException;
+use League\Flysystem\WhitespacePathNormalizer;
 use Spatie\MediaLibrary\Conversions\ConversionCollection;
 use Spatie\MediaLibrary\Conversions\FileManipulator;
 use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
@@ -301,11 +302,9 @@ class Filesystem
         $oldPath = $factory->getPath($oldMedia);
         $newPath = $factory->getPath($media);
 
-        if ($oldPath === $newPath) {
-            return;
+        if ($oldPath !== $newPath) {
+            $this->moveDirectory($media->disk, $media->getDiskDriverName(), $oldPath, $newPath);
         }
-
-        $this->moveDirectory($media->disk, $media->getDiskDriverName(), $oldPath, $newPath);
 
         $conversionsDiskName = $media->conversions_disk ?: $media->disk;
 
@@ -313,11 +312,22 @@ class Filesystem
             return;
         }
 
-        if (! $this->filesystem->disk($conversionsDiskName)->directoryExists($oldPath)) {
-            return;
-        }
+        $pathNormalizer = new WhitespacePathNormalizer;
 
-        $this->moveDirectory($conversionsDiskName, $media->getConversionsDiskDriverName(), $oldPath, $newPath);
+        foreach (['getPathForConversions', 'getPathForResponsiveImages'] as $method) {
+            $oldPath = $pathNormalizer->normalizePath($factory->{$method}($oldMedia)).'/';
+            $newPath = $pathNormalizer->normalizePath($factory->{$method}($media)).'/';
+
+            if ($oldPath === $newPath) {
+                continue;
+            }
+
+            if (! $this->filesystem->disk($conversionsDiskName)->directoryExists($oldPath)) {
+                continue;
+            }
+
+            $this->moveDirectory($conversionsDiskName, $media->getConversionsDiskDriverName(), $oldPath, $newPath);
+        }
     }
 
     protected function moveDirectory(string $diskName, string $diskDriverName, string $oldPath, string $newPath): void

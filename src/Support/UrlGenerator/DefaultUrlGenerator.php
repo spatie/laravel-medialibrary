@@ -35,8 +35,13 @@ class DefaultUrlGenerator extends BaseUrlGenerator
         $path = $this->pathGenerator->getPathForResponsiveImages($this->media);
 
         $diskName = $this->media->conversions_disk ?: $this->media->disk;
+        $responsiveImagesOnCurrentDisk = $this->conversion === null
+            ? $diskName === $this->media->disk
+            : (bool) $this->media->conversions_disk;
 
-        return Str::finish(Storage::disk($diskName)->url($path), '/');
+        $disk = $responsiveImagesOnCurrentDisk ? $this->getDisk() : Storage::disk($diskName);
+
+        return Str::finish($disk->url($path), '/');
     }
 
     protected function getRootOfDisk(): string
