@@ -2,6 +2,20 @@
 
 All notable changes to `laravel-medialibrary` will be documented in this file
 
+## 11.23.16 - 2026-12-07
+
+### What's changed
+
+* Fix original responsive image URLs, responsive image regeneration and conversion-responsive cleanup when conversions are stored on a separate disk. By @kinsflow in https://github.com/spatie/laravel-medialibrary/pull/3981.
+* Read converted mail attachments from the conversions disk while keeping original attachments, attachment names and MIME handling unchanged.
+* Move conversions and responsive images on their own disk when media paths change, including custom derivative directories and local/S3 storage in either direction. Missing derivative directories are skipped.
+* Preserve custom URL-generator disk resolution and existing single-disk behavior, with regression coverage for null and empty legacy conversions-disk values.
+* Correct documentation and configuration comments in https://github.com/spatie/laravel-medialibrary/pull/3986, and update outdated documentation links.
+
+Public method signatures, database schema, generated filenames and path-generator formats are unchanged. PHP and Laravel requirements are unchanged.
+
+**Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.23.15...11.23.16
+
 ## 11.23.15 - 2026-11-30
 
 * Only add valid uploaded files to a media collection.
