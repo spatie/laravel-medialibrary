@@ -2,6 +2,7 @@
 
 use Illuminate\Mail\Attachment;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\InvalidConversion;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Tests\TestSupport\Mail\AttachmentMail;
@@ -43,6 +44,36 @@ it('can send a mail with conversion attached', function () {
     // assert no exceptions thrown
     expect(true)->toBeTrue();
 });
+
+it('attaches the correct file from its storage disk', function (string $conversionName, ?string $conversionsDisk) {
+    $diskName = $conversionsDisk ?: 'public';
+
+    $media = $this->testModelWithConversion
+        ->addMedia($this->getTestPng())
+        ->storingConversionsOnDisk($diskName)
+        ->toMediaCollection();
+
+    $media->updateQuietly(['conversions_disk' => $conversionsDisk]);
+
+    $mailable = $conversionName === ''
+        ? new AttachmentMail($media)
+        : new MediaConversionAttachmentMail($media);
+
+    Mail::mailer('array')->send($mailable);
+
+    $attachments = Mail::mailer('array')
+        ->getSymfonyTransport()
+        ->messages()
+        ->first()
+        ->getOriginalMessage()
+        ->getAttachments();
+
+    expect($attachments)->toHaveCount(1);
+    expect($attachments[0]->getBody())->toBe(Storage::disk($conversionName === '' ? 'public' : $diskName)->get($media->getPathRelativeToRoot($conversionName)));
+    expect($attachments[0]->getFilename())->toBe($media->file_name);
+    expect($attachments[0]->getMediaType().'/'.$attachments[0]->getMediaSubtype())->toBe($media->mime_type);
+})->with(['original' => '', 'conversion' => 'thumb'])
+    ->with(['secondMediaDisk', 'public', null, '']);
 
 it('will throw an exception when attaching a media specifying a non-existing conversion', function () {
     $mailable = new InvalidMediaConversionAttachmentMail(Media::first());

@@ -3,6 +3,7 @@
 namespace Spatie\MediaLibrary\Support\UrlGenerator;
 
 use DateTimeInterface;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class DefaultUrlGenerator extends BaseUrlGenerator
@@ -33,7 +34,14 @@ class DefaultUrlGenerator extends BaseUrlGenerator
     {
         $path = $this->pathGenerator->getPathForResponsiveImages($this->media);
 
-        return Str::finish($this->getDisk()->url($path), '/');
+        $diskName = $this->media->conversions_disk ?: $this->media->disk;
+        $responsiveImagesOnCurrentDisk = $this->conversion === null
+            ? $diskName === $this->media->disk
+            : (bool) $this->media->conversions_disk;
+
+        $disk = $responsiveImagesOnCurrentDisk ? $this->getDisk() : Storage::disk($diskName);
+
+        return Str::finish($disk->url($path), '/');
     }
 
     protected function getRootOfDisk(): string
