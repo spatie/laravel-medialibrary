@@ -127,6 +127,10 @@ class MediaStream implements Responsable
         $extension = pathinfo($fileName, PATHINFO_EXTENSION);
         $fileNameWithoutExtension = pathinfo($fileName, PATHINFO_FILENAME);
 
+        if ($extension === '') {
+            return "{$fileNameWithoutExtension} ({$count})";
+        }
+
         return "{$fileNameWithoutExtension} ({$count}).{$extension}";
     }
 
