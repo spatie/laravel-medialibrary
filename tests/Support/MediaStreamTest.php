@@ -183,11 +183,12 @@ test('media with zip file prefix property saved with correct prefix', function (
     $this->assertFileExistsInZipRecognizeFolder($temporaryDirectory->path('response.zip'), 'just_a_string_prefix test.jpg');
 });
 
-it('does not add a trailing dot when suffixing files without an extension', function () {
-    foreach (range(1, 2) as $i) {
+it('does not add a trailing dot when suffixing files without an extension', function (string $prefix) {
+    foreach (range(1, 3) as $index) {
         $this->testModel
             ->addMedia($this->getTestFilesDirectory('test'))
             ->preservingOriginal()
+            ->withCustomProperties(['zip_filename_prefix' => $prefix])
             ->toMediaCollection('files');
     }
 
@@ -202,7 +203,9 @@ it('does not add a trailing dot when suffixing files without an extension', func
     $temporaryDirectory = (new TemporaryDirectory)->create();
     file_put_contents($temporaryDirectory->path('response.zip'), $content);
 
-    $this->assertFileExistsInZip($temporaryDirectory->path('response.zip'), 'test');
-    $this->assertFileExistsInZip($temporaryDirectory->path('response.zip'), 'test (1)');
+    $this->assertFileExistsInZipRecognizeFolder($temporaryDirectory->path('response.zip'), "{$prefix}test");
+    $this->assertFileExistsInZipRecognizeFolder($temporaryDirectory->path('response.zip'), "{$prefix}test (1)");
+    $this->assertFileExistsInZipRecognizeFolder($temporaryDirectory->path('response.zip'), "{$prefix}test (2)");
     $this->assertFileDoesntExistsInZip($temporaryDirectory->path('response.zip'), 'test (1).');
-});
+    $this->assertFileDoesntExistsInZip($temporaryDirectory->path('response.zip'), 'test (2).');
+})->with(['root' => '', 'nested folder' => 'folder/subfolder/']);
