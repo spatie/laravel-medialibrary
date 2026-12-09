@@ -2,6 +2,17 @@
 
 All notable changes to `laravel-medialibrary` will be documented in this file
 
+## 11.23.17 - 2026-12-09
+
+### What's changed
+
+* Fix duplicate extensionless filenames in ZIP downloads: `LICENSE`, `LICENSE (1)` and `LICENSE (2)` no longer gain a trailing dot. By @manch1915 in https://github.com/spatie/laravel-medialibrary/pull/3988.
+* Cover streamed ZIP entries at the archive root and in nested folders with regression tests.
+
+Filenames with extensions, public APIs, and PHP and Laravel requirements are unchanged.
+
+**Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.23.16...11.23.17
+
 ## 11.23.16 - 2026-12-07
 
 ### What's changed
@@ -159,7 +170,7 @@ PHP 8.2+ remains supported. End-of-life Laravel 10 and 11 are no longer supporte
 
 ### What's Changed
 
-* Bump actions/checkout from 6 to 7 by @dependabot[bot] in https://github.com/spatie/laravel-medialibrary/pull/3946
+* Bump actions/checkout from 6 to 7 by @dependabot\[bot\] in https://github.com/spatie/laravel-medialibrary/pull/3946
 * test: remove real sleep(1) from regenerate command tests by @nikolauspschuetz in https://github.com/spatie/laravel-medialibrary/pull/3951
 * Fix double URL encoding for getTemporaryUrl() with non-ASCII filenames on local disk by @maeandrew in https://github.com/spatie/laravel-medialibrary/pull/3950
 
@@ -203,7 +214,7 @@ PHP 8.2+ remains supported. End-of-life Laravel 10 and 11 are no longer supporte
 
 ### What's Changed
 
-* Bump dependabot/fetch-metadata from 2 to 3 by @dependabot[bot] in https://github.com/spatie/laravel-medialibrary/pull/3931
+* Bump dependabot/fetch-metadata from 2 to 3 by @dependabot\[bot\] in https://github.com/spatie/laravel-medialibrary/pull/3931
 * Add `deferred()` conversion option by @ziadoz in https://github.com/spatie/laravel-medialibrary/pull/3922
 
 ### New Contributors
@@ -330,7 +341,7 @@ PHP 8.2+ remains supported. End-of-life Laravel 10 and 11 are no longer supporte
 
 ### What's Changed
 
-* Bump actions/checkout from 5 to 6 by @dependabot[bot] in https://github.com/spatie/laravel-medialibrary/pull/3883
+* Bump actions/checkout from 5 to 6 by @dependabot\[bot\] in https://github.com/spatie/laravel-medialibrary/pull/3883
 * Allow ZipStream to be 'unfinished' by @chrispage1 in https://github.com/spatie/laravel-medialibrary/pull/3887
 * Set config directory for larastan by @erikn69 in https://github.com/spatie/laravel-medialibrary/pull/3894
 * Fix imagedestroy deprecation by @erikn69 in https://github.com/spatie/laravel-medialibrary/pull/3893
@@ -391,7 +402,7 @@ PHP 8.2+ remains supported. End-of-life Laravel 10 and 11 are no longer supporte
 * Optimize filename suffix generation in MediaStream by @iizno in https://github.com/spatie/laravel-medialibrary/pull/3855
 * Test PHP 8.5 by @erikn69 in https://github.com/spatie/laravel-medialibrary/pull/3857
 * Add Support for Defining Custom Path Generators in Models or Service Providers by @alissn in https://github.com/spatie/laravel-medialibrary/pull/3828
-* Bump stefanzweifel/git-auto-commit-action from 6 to 7 by @dependabot[bot] in https://github.com/spatie/laravel-medialibrary/pull/3860
+* Bump stefanzweifel/git-auto-commit-action from 6 to 7 by @dependabot\[bot\] in https://github.com/spatie/laravel-medialibrary/pull/3860
 
 ### New Contributors
 
@@ -406,7 +417,7 @@ PHP 8.2+ remains supported. End-of-life Laravel 10 and 11 are no longer supporte
 
 * Test PHP 8.5 by @erikn69 in https://github.com/spatie/laravel-medialibrary/pull/3857
 * Add Support for Defining Custom Path Generators in Models or Service Providers by @alissn in https://github.com/spatie/laravel-medialibrary/pull/3828
-* Bump stefanzweifel/git-auto-commit-action from 6 to 7 by @dependabot[bot] in https://github.com/spatie/laravel-medialibrary/pull/3860
+* Bump stefanzweifel/git-auto-commit-action from 6 to 7 by @dependabot\[bot\] in https://github.com/spatie/laravel-medialibrary/pull/3860
 
 ### New Contributors
 
@@ -434,8 +445,8 @@ PHP 8.2+ remains supported. End-of-life Laravel 10 and 11 are no longer supporte
 ### What's Changed
 
 * Feat: set default expiration minutes when no value passes in args for temp url by @chinmaypurav in https://github.com/spatie/laravel-medialibrary/pull/3832
-* Bump actions/checkout from 4 to 5 by @dependabot[bot] in https://github.com/spatie/laravel-medialibrary/pull/3840
-* Bump stefanzweifel/git-auto-commit-action from 5 to 6 by @dependabot[bot] in https://github.com/spatie/laravel-medialibrary/pull/3825
+* Bump actions/checkout from 4 to 5 by @dependabot\[bot\] in https://github.com/spatie/laravel-medialibrary/pull/3840
+* Bump stefanzweifel/git-auto-commit-action from 5 to 6 by @dependabot\[bot\] in https://github.com/spatie/laravel-medialibrary/pull/3825
 
 ### New Contributors
 
@@ -787,7 +798,7 @@ PHP 8.2+ remains supported. End-of-life Laravel 10 and 11 are no longer supporte
 
 ### What's Changed
 
-* [11.x] Support spatie/pdf-to-image v3 by @Jubeki in https://github.com/spatie/laravel-medialibrary/pull/3633
+* \[11.x\] Support spatie/pdf-to-image v3 by @Jubeki in https://github.com/spatie/laravel-medialibrary/pull/3633
 
 **Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.5.4...11.6.0
 
@@ -1052,7 +1063,7 @@ Updated docs.
 
 ### What's Changed
 
-* [11.x] Add test to check that pdf conversions are correct by @kduma in https://github.com/spatie/laravel-medialibrary/pull/3477
+* \[11.x\] Add test to check that pdf conversions are correct by @kduma in https://github.com/spatie/laravel-medialibrary/pull/3477
 * update dependencies
 
 **Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.0.2...11.0.3
@@ -1062,8 +1073,8 @@ Updated docs.
 ### What's Changed
 
 * Bump aglipanci/laravel-pint-action from 0.1.0 to 2.3.0 by @dependabot in https://github.com/spatie/laravel-medialibrary/pull/3461
-* [v11] Remove ZipStream V2 support by @erikn69 in https://github.com/spatie/laravel-medialibrary/pull/3473
-* [v11] Fix phpstan errors by @erikn69 in https://github.com/spatie/laravel-medialibrary/pull/3472
+* \[v11\] Remove ZipStream V2 support by @erikn69 in https://github.com/spatie/laravel-medialibrary/pull/3473
+* \[v11\] Fix phpstan errors by @erikn69 in https://github.com/spatie/laravel-medialibrary/pull/3472
 
 **Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.0.1...11.0.2
 
@@ -1248,7 +1259,7 @@ Updated docs.
 
 ### What's Changed
 
-- [Docs] Fix typos in Pro docs by @drbyte in https://github.com/spatie/laravel-medialibrary/pull/3298
+- \[Docs\] Fix typos in Pro docs by @drbyte in https://github.com/spatie/laravel-medialibrary/pull/3298
 - FIX create migration by @wamesro in https://github.com/spatie/laravel-medialibrary/pull/3299
 
 ### New Contributors
@@ -1458,7 +1469,7 @@ Allow any Laravel version up from 9.15
 
 ### What's Changed
 
-- [Micro Optimization] Use slice instead of reverse->take by @Tofandel in https://github.com/spatie/laravel-medialibrary/pull/3098
+- \[Micro Optimization\] Use slice instead of reverse->take by @Tofandel in https://github.com/spatie/laravel-medialibrary/pull/3098
 - Add Additional Filename Sanitization by @patinthehat in https://github.com/spatie/laravel-medialibrary/pull/3105
 
 ### New Contributors
@@ -1804,7 +1815,7 @@ Allow any Laravel version up from 9.15
 - Use newer syntax for accessors by @phh in https://github.com/spatie/laravel-medialibrary/pull/2813
 - Fix phpstan errors in ci by @phh in https://github.com/spatie/laravel-medialibrary/pull/2817
 - add property-read for accessors by @phh in https://github.com/spatie/laravel-medialibrary/pull/2814
-- [10.x] Added string support for id in deleteMedia() by @rcerljenko in https://github.com/spatie/laravel-medialibrary/pull/2823
+- \[10.x\] Added string support for id in deleteMedia() by @rcerljenko in https://github.com/spatie/laravel-medialibrary/pull/2823
 
 ## New Contributors
 
@@ -3168,7 +3179,7 @@ of derived files*
 
 ## 3.11.0
 
-- Accept Symfony\Component\HttpFoundation\File\File-object when adding files
+- Accept Symfony\\Component\\HttpFoundation\\File\\File-object when adding files
 
 ## 3.10.2
 
