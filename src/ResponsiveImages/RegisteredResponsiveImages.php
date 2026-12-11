@@ -2,6 +2,8 @@
 
 namespace Spatie\MediaLibrary\ResponsiveImages;
 
+use Closure;
+use DateTimeInterface;
 use Illuminate\Support\Collection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -30,6 +32,14 @@ class RegisteredResponsiveImages
             ->toArray();
     }
 
+    public function getTemporaryUrls(DateTimeInterface $expiration, array $options = []): array
+    {
+        return $this->files
+            ->map(fn (ResponsiveImage $responsiveImage) => $responsiveImage->temporaryUrl($expiration, $options))
+            ->values()
+            ->toArray();
+    }
+
     public function getFilenames(): array
     {
         return $this->files->pluck('fileName')->toArray();
@@ -37,8 +47,18 @@ class RegisteredResponsiveImages
 
     public function getSrcset(): string
     {
+        return $this->buildSrcset(fn (ResponsiveImage $responsiveImage) => $responsiveImage->url());
+    }
+
+    public function getTemporarySrcset(DateTimeInterface $expiration, array $options = []): string
+    {
+        return $this->buildSrcset(fn (ResponsiveImage $responsiveImage) => $responsiveImage->temporaryUrl($expiration, $options));
+    }
+
+    protected function buildSrcset(Closure $getUrl): string
+    {
         $filesSrcset = $this->files
-            ->map(fn (ResponsiveImage $responsiveImage) => "{$responsiveImage->url()} {$responsiveImage->width()}w")
+            ->map(fn (ResponsiveImage $responsiveImage) => "{$getUrl($responsiveImage)} {$responsiveImage->width()}w")
             ->implode(', ');
 
         $shouldAddPlaceholderSvg = config('media-library.responsive_images.use_tiny_placeholders')

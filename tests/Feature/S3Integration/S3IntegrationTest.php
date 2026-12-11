@@ -176,6 +176,30 @@ it('retrieves a temporary media conversion url from s3', function () {
     );
 });
 
+it('retrieves temporary responsive image urls from s3', function (string $conversionName) {
+    $media = $this->testModelWithResponsiveImages
+        ->addMedia($this->getTestJpg())
+        ->withResponsiveImages()
+        ->toMediaCollection('default', 's3_disk');
+
+    $media = $media->fresh();
+
+    $fileNames = $media->responsiveImages($conversionName)->getFilenames();
+    $temporaryUrls = $media->getResponsiveImageTemporaryUrls($conversionName, Carbon::now()->addMinutes(5));
+
+    expect($temporaryUrls)->toHaveCount(count($fileNames))->not->toBeEmpty();
+
+    foreach ($fileNames as $index => $fileName) {
+        expect($temporaryUrls[$index])->toContain("/{$this->s3BaseDirectory}/{$media->id}/responsive-images/{$fileName}");
+
+        expect(sha1(file_get_contents($temporaryUrls[$index])))
+            ->toBe(sha1(Storage::disk('s3_disk')->get("{$this->s3BaseDirectory}/{$media->id}/responsive-images/{$fileName}")));
+    }
+})->with([
+    'original' => '',
+    'conversion' => 'thumb',
+]);
+
 it('can regenerate only missing with s3 disk', function () {
     $mediaExists = $this
         ->testModelWithConversion
