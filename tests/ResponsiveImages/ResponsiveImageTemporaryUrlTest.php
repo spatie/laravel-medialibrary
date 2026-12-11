@@ -2,6 +2,7 @@
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\MediaLibrary\Tests\TestSupport\TestCustomPathGenerator;
 use Spatie\MediaLibrary\Tests\TestSupport\UrlGenerators\TestCdnUrlGenerator;
 use Spatie\MediaLibrary\Tests\TestSupport\UrlGenerators\TestSecondDiskUrlGenerator;
@@ -164,6 +165,53 @@ it('signs temporary responsive image urls on the conversions disk for url genera
     'original' => '',
     'conversion' => 'thumb',
 ])->with(['secondMediaDisk', 'public', null]);
+
+it('serves temporary responsive images from a private disk', function (string $conversionName, string $conversionsDisk) {
+    $media = $this->testModelWithResponsiveImages
+        ->addMedia($this->getTestJpg())
+        ->withResponsiveImages()
+        ->storingConversionsOnDisk($conversionsDisk)
+        ->toMediaCollection('default', 'privateMediaDisk');
+
+    $media = $media->fresh();
+
+    $fileNames = $media->responsiveImages($conversionName)->getFilenames();
+
+    expect($fileNames)->not->toBeEmpty();
+
+    foreach ($media->getResponsiveImageUrls($conversionName) as $url) {
+        $this->get($url)->assertForbidden();
+    }
+
+    foreach ($media->getResponsiveImageTemporaryUrls($conversionName, now()->addMinutes(5)) as $index => $url) {
+        $response = $this->get($url);
+
+        $response->assertOk();
+
+        expect($response->streamedContent())
+            ->toBe(Storage::disk($conversionsDisk)->get("{$media->id}/responsive-images/{$fileNames[$index]}"));
+    }
+})->with([
+    'original' => '',
+    'conversion' => 'thumb',
+])->with(['privateMediaDisk', 'privateConversionsDisk']);
+
+it('rejects tampered and expired temporary responsive image urls', function () {
+    $media = $this->testModelWithResponsiveImages
+        ->addMedia($this->getTestJpg())
+        ->withResponsiveImages()
+        ->toMediaCollection('default', 'privateMediaDisk');
+
+    $url = $media->getResponsiveImageTemporaryUrls('thumb', now()->addMinutes(5))[0];
+
+    $this->get($url)->assertOk();
+    $this->get(preg_replace('/signature=[^&]+/', 'signature=invalid', $url))->assertForbidden();
+    $this->get(Str::before($url, '?'))->assertForbidden();
+
+    $this->travel(6)->minutes();
+
+    $this->get($url)->assertForbidden();
+});
 
 it('returns no temporary responsive image urls for a conversion without responsive images', function () {
     $media = $this->testModelWithResponsiveImages
