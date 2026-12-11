@@ -33,7 +33,7 @@ $fullPathOnDisk = $mediaItems[0]->getPath();
 $temporaryUrl = $mediaItems[0]->getTemporaryUrl(Carbon::now()->addMinutes(5)); // Pass null to use temporary_url_default_lifetime
 ```
 
-`getTemporaryUrl()` works with any disk that supports temporary URLs in Laravel (such as S3, GCS, or a local disk with `'serve' => true`).
+`getTemporaryUrl()` works with any disk that supports temporary URLs in Laravel (such as S3, GCS, or a local disk with `'serve' => true`). For responsive images on a private disk, use [`getTemporarySrcset()`](/docs/laravel-medialibrary/v11/responsive-images/getting-started-with-responsive-images#content-responsive-images-on-a-private-disk).
 
 If you want cache-busting query strings (`?v=...` based on `updated_at`), set `version_urls` to `true` in `config/media-library.php`.
 
