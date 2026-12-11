@@ -149,3 +149,41 @@ Then invoke `$media` with the conversion name in Blade to render the `<img>` tag
 <h1>My greyscale responsive image</h1>
 {{ $media('my-conversion') }}
 ```
+
+### Responsive images on a private disk
+
+The `srcset` rendered above uses public URLs. If your media lives on a private disk, such as a private S3 bucket, those URLs won't load. Use `getTemporarySrcset()` instead, which signs every responsive image URL:
+
+```blade
+<img
+    src="{{ $media->getTemporaryUrl() }}"
+    srcset="{{ $media->getTemporarySrcset() }}"
+    sizes="(max-width: 800px) 100vw, 800px"
+    alt="{{ $media->name }}"
+>
+```
+
+For a conversion, pass its name:
+
+```blade
+<img
+    src="{{ $media->getTemporaryUrl(null, 'my-conversion') }}"
+    srcset="{{ $media->getTemporarySrcset('my-conversion') }}"
+    sizes="(max-width: 800px) 100vw, 800px"
+    alt="{{ $media->name }}"
+>
+```
+
+Both methods accept an expiration and the same options as Laravel's `temporaryUrl()`. When you don't pass an expiration, the `temporary_url_default_lifetime` from the config file is used:
+
+```php
+$media->getTemporarySrcset('my-conversion', now()->addMinutes(30));
+```
+
+If you only need the signed URLs, use `getResponsiveImageTemporaryUrls()`:
+
+```php
+$urls = $media->getResponsiveImageTemporaryUrls('my-conversion', now()->addMinutes(30));
+```
+
+The URLs are signed on the disk the responsive images are stored on, so this also works when [conversions are stored on a separate disk](/docs/laravel-medialibrary/v11/advanced-usage/working-with-multiple-filesystems). The disk has to support temporary URLs, like S3, GCS, or a local disk with `'serve' => true`.
