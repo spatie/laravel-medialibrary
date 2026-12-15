@@ -2,6 +2,17 @@
 
 All notable changes to `laravel-medialibrary` will be documented in this file
 
+## 11.23.19 - 2026-12-15
+
+### What's changed
+
+* Avoid repeatedly copying the growing array when adding a media collection to a ZIP stream. By @evgeniyprosvirynGit in https://github.com/spatie/laravel-medialibrary/pull/3991.
+* Add regression coverage for keyed collections, duplicate items and invalid collection items.
+
+ZIP entry contents, ordering and duplicate filename handling are unchanged. Public APIs and PHP and Laravel requirements are unchanged.
+
+**Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.23.18...11.23.19
+
 ## 11.23.18 - 2026-12-15
 
 ### What's changed
