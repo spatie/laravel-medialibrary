@@ -72,6 +72,25 @@ test('media can be added to it one by one', function () {
     expect($zipStreamResponse->getMediaItems()->count())->toEqual(2);
 });
 
+test('keyed media collections preserve order and duplicate items', function () {
+    $first = Media::findOrFail(1);
+    $second = Media::findOrFail(2);
+    $third = Media::findOrFail(3);
+
+    $stream = MediaStream::create('my-media.zip')
+        ->addMedia($first, collect([9 => $third, 3 => $second, 5 => $third]), [$first]);
+
+    expect($stream->getMediaItems()->all())->toBe([$first, $third, $second, $third, $first]);
+});
+
+test('an invalid media collection does not partially add items', function () {
+    $stream = MediaStream::create('my-media.zip');
+    $media = Media::findOrFail(1);
+
+    expect(fn () => $stream->addMedia($media, collect([$media, null])))->toThrow(TypeError::class);
+    expect($stream->getMediaItems()->all())->toBe([]);
+});
+
 test('an array of media can be added to it', function () {
     $zipStreamResponse = MediaStream::create('my-media.zip')
         ->addMedia([Media::find(1), Media::find(2)]);
