@@ -50,11 +50,7 @@ class MediaStream implements Responsable
                 }
 
                 if ($item instanceof Collection) {
-                    return $item->reduce(function (array $carry, Media $media) {
-                        $carry[] = $media;
-
-                        return $carry;
-                    }, []);
+                    return array_values(array_map(fn (Media $media) => $media, $item->all()));
                 }
 
                 return $item;
