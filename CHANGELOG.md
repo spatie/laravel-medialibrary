@@ -4,7 +4,7 @@ All notable changes to `laravel-medialibrary` will be documented in this file
 
 ## 11.23.18 - 2026-12-15
 
-### What\\x27s changed
+### What's changed
 
 * Fix `setOrder()` being ignored when adding a file with `addMediaFromDisk()`, including an explicit order of zero. By @manch1915 in https://github.com/spatie/laravel-medialibrary/pull/3989.
 * Add regression coverage for the returned and persisted media order.
