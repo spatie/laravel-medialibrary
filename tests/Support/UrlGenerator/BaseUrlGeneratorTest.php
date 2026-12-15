@@ -59,6 +59,24 @@ it('can get the responsive images directory url', function () {
     expect($this->urlGenerator->getResponsiveImagesDirectoryUrl())->toEqual('/media/1/responsive-images/');
 });
 
+it('preserves custom disk resolution for responsive image urls', function (bool $forConversion) {
+    $urlGenerator = new class($this->config) extends DefaultUrlGenerator
+    {
+        protected function getDiskName(): string
+        {
+            return 'secondMediaDisk';
+        }
+    };
+
+    $urlGenerator->setMedia($this->media)->setPathGenerator($this->pathGenerator);
+
+    if ($forConversion) {
+        $urlGenerator->setConversion($this->conversion);
+    }
+
+    expect($urlGenerator->getResponsiveImagesDirectoryUrl())->toBe('/media2/1/responsive-images/');
+})->with([false, true]);
+
 it('correctly encodes percent signs in filenames when getting url', function () {
     $media = $this->testModel->addMedia($this->getTestFilesDirectory('test_.jpg'))
         ->usingFileName('IMG_5405%20copy.jpg')

@@ -1,6 +1,8 @@
 <?php
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->fileName = 'test';
@@ -143,3 +145,28 @@ it('can handle file names with underscore', function () {
 
     expect($media->getResponsiveImageUrls('non-existing-conversion'))->toBe([]);
 });
+
+it('generates responsive image urls on the conversions disk', function (string $conversionName, ?string $conversionsDisk) {
+    $diskName = $conversionsDisk ?: 'public';
+    $urlPrefix = $diskName === 'public' ? '/media/' : '/media2/';
+
+    $media = $this->testModelWithResponsiveImages
+        ->addMedia($this->getTestJpg())
+        ->withResponsiveImages()
+        ->storingConversionsOnDisk($diskName)
+        ->toMediaCollection();
+
+    $media->updateQuietly(['conversions_disk' => $conversionsDisk]);
+    $urls = $media->fresh()->getResponsiveImageUrls($conversionName);
+
+    expect($urls)->not->toBeEmpty();
+    expect($media->getUrl())->toBe("/media/{$media->id}/test.jpg");
+
+    foreach ($urls as $url) {
+        expect($url)->toStartWith($urlPrefix);
+        expect(Storage::disk($diskName)->exists(Str::after($url, $urlPrefix)))->toBeTrue();
+    }
+})->with([
+    'original' => '',
+    'conversion' => 'thumb',
+])->with(['secondMediaDisk', 'public', null, '']);
