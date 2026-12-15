@@ -318,17 +318,17 @@ it('can add a file from a separate disk to the media library', function () {
     expect($this->getMediaDirectory("{$media->id}/test.jpg"))->toBeFile();
 });
 
-it('can set the order when adding a file from a disk', function () {
+it('can set the order when adding a file from a disk', function (int $order) {
     Storage::disk('secondMediaDisk')->put('tmp/test.jpg', file_get_contents($this->getTestJpg()));
 
     $media = $this->testModel
         ->addMediaFromDisk('tmp/test.jpg', 'secondMediaDisk')
-        ->setOrder(10)
+        ->setOrder($order)
         ->toMediaCollection();
 
-    expect($media->order_column)->toBe(10);
-    expect($media->fresh()->order_column)->toBe(10);
-});
+    expect($media->order_column)->toBe($order);
+    expect($media->fresh()->order_column)->toBe($order);
+})->with([10, 0]);
 
 it('can natively copy a remote file from the same disk to the media library', function (bool $preserveOriginal) {
     $contents = file_get_contents($this->getTestJpg());
