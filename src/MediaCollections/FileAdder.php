@@ -336,6 +336,11 @@ class FileAdder
 
         $media->mime_type = $storage->mimeType($this->pathToFile);
         $media->size = $this->fileSize;
+
+        if (! is_null($this->order)) {
+            $media->order_column = $this->order;
+        }
+
         $media->custom_properties = $this->customProperties;
 
         $media->generated_conversions = [];
