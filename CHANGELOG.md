@@ -2,6 +2,20 @@
 
 All notable changes to `laravel-medialibrary` will be documented in this file
 
+## 11.25.0 - 2026-12-16
+
+### What changed
+
+* Add `Media::copyWithConversions()` to copy already-generated conversions and eligible responsive images instead of generating them again. By @yannickuhlmann in https://github.com/spatie/laravel-medialibrary/pull/3985.
+* Copy generated files concurrently on S3-compatible storage. Missing files, different output formats, and different conversions disks fall back to normal generation.
+* Cover legacy conversions-disk values, separate derivative storage, renamed-copy cleanup, S3 disk roots and reserved filename characters, visibility, and partial copy failures.
+
+Use this opt-in method when the source and destination use equivalent conversion definitions. Conversions are matched by name and output format; different dimensions or watermarks do not trigger regeneration. Use `copy()` when those settings differ.
+
+Existing `copy()` behavior, database schema, and PHP and Laravel requirements are unchanged. Existing media needs no migration.
+
+**Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.24.0...11.25.0
+
 ## 11.24.0 - 2026-12-16
 
 ### What's changed
