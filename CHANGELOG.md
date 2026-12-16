@@ -2,6 +2,18 @@
 
 All notable changes to `laravel-medialibrary` will be documented in this file
 
+## 11.24.0 - 2026-12-16
+
+### What's changed
+
+* Add `getTemporarySrcset()` and `getResponsiveImageTemporaryUrls()` to serve responsive images from private storage. Originals and named conversions support expiration times and Laravel's temporary URL options. By @kinsflow in https://github.com/spatie/laravel-medialibrary/pull/3990.
+* Honor custom responsive-image signers without requiring them to extend `DefaultUrlGenerator`. Generators without a signer keep the storage-disk fallback.
+* Cover private local storage, separate conversions disks, custom paths and URL generators, expired or tampered URLs, and S3 retrieval with tests. Document how to render signed responsive images.
+
+Existing `img()` and Blade rendering keep using public URLs. Use the new methods explicitly for private images. PHP and Laravel requirements are unchanged.
+
+**Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.23.19...11.24.0
+
 ## 11.23.19 - 2026-12-15
 
 ### What's changed
