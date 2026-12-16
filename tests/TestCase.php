@@ -130,6 +130,22 @@ abstract class TestCase extends Orchestra
             'url' => '/media2',
         ]);
 
+        config()->set('filesystems.disks.privateMediaDisk', [
+            'driver' => 'local',
+            'root' => $this->getTempDirectory('private-media'),
+            'url' => '/private-media',
+            'serve' => true,
+            'visibility' => 'private',
+        ]);
+
+        config()->set('filesystems.disks.privateConversionsDisk', [
+            'driver' => 'local',
+            'root' => $this->getTempDirectory('private-conversions'),
+            'url' => '/private-conversions',
+            'serve' => true,
+            'visibility' => 'private',
+        ]);
+
         $app->bind('path.public', fn () => $this->getTempDirectory());
 
         config()->set('app.key', '6rE9Nz59bGRbeMATftriyQjrpF7DcOQm');

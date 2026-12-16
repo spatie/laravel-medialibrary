@@ -447,6 +447,20 @@ class Media extends Model implements Attachable, Htmlable, Responsable
         return $this->responsiveImages($conversionName)->getSrcset();
     }
 
+    public function getResponsiveImageTemporaryUrls(string $conversionName = '', ?DateTimeInterface $expiration = null, array $options = []): array
+    {
+        $expiration = $expiration ?: now()->addMinutes(config('media-library.temporary_url_default_lifetime'));
+
+        return $this->responsiveImages($conversionName)->getTemporaryUrls($expiration, $options);
+    }
+
+    public function getTemporarySrcset(string $conversionName = '', ?DateTimeInterface $expiration = null, array $options = []): string
+    {
+        $expiration = $expiration ?: now()->addMinutes(config('media-library.temporary_url_default_lifetime'));
+
+        return $this->responsiveImages($conversionName)->getTemporarySrcset($expiration, $options);
+    }
+
     protected function previewUrl(): Attribute
     {
         return Attribute::get(
