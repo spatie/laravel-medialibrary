@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModel;
 use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModelWithConversion;
@@ -192,8 +193,8 @@ it('generates a conversion again when its file cannot be copied', function () {
     expect($copiedMedia->getPath('thumb'))->toBeFile();
 });
 
-it('generates the responsive images of a renamed copy again so they are removed with it', function () {
-    $testModel = new class extends TestModel
+it('removes the responsive images of a renamed copy without removing the original media', function () {
+    $testModel = new class extends TestModelWithResponsiveImages
     {
         public function registerMediaCollections(): void
         {
@@ -212,13 +213,71 @@ it('generates the responsive images of a renamed copy again so they are removed 
 
     $copiedMedia->refresh();
 
-    expect($copiedMedia->responsiveImages()->getFilenames())->not->toBeEmpty();
+    foreach (['', 'thumb'] as $conversionName) {
+        expect($copiedMedia->responsiveImages($conversionName)->getFilenames())->not->toBeEmpty();
 
-    foreach ($copiedMedia->responsiveImages()->getFilenames() as $fileName) {
-        expect($fileName)->toStartWith('new-name___');
+        foreach ($copiedMedia->responsiveImages($conversionName)->getFilenames() as $fileName) {
+            expect($this->getMediaDirectory("{$copiedMedia->id}/responsive-images/{$fileName}"))->toBeFile();
+
+            if ($conversionName === '') {
+                expect($fileName)->toStartWith('new-name___');
+            }
+        }
     }
 
     $copiedMedia->delete();
 
     expect($this->getMediaDirectory((string) $copiedMedia->id))->not->toBeDirectory();
+
+    expect($media->getPath())->toBeFile();
+    expect($media->getPath('thumb'))->toBeFile();
+
+    foreach (['', 'thumb'] as $conversionName) {
+        foreach ($media->responsiveImages($conversionName)->getFilenames() as $fileName) {
+            expect($this->getMediaDirectory("{$media->id}/responsive-images/{$fileName}"))->toBeFile();
+        }
+    }
+});
+
+it('copies conversions from media with a legacy conversions disk value', function (?string $conversionsDisk) {
+    $media = $this->testModelWithConversion
+        ->addMedia($this->getTestJpg())
+        ->toMediaCollection();
+
+    file_put_contents($media->getPath('thumb'), 'already generated');
+
+    $media->conversions_disk = $conversionsDisk;
+    $media->save();
+
+    $copiedMedia = $media->copyWithConversions(TestModelWithConversion::create(['name' => 'another-test']));
+
+    expect(file_get_contents($copiedMedia->getPath('thumb')))->toBe('already generated');
+    expect($copiedMedia->refresh()->hasGeneratedConversion('thumb'))->toBeTrue();
+})->with([null, '']);
+
+it('copies derivatives on their own disk when the original moves to another disk', function () {
+    config()->set('media-library.conversions_disk_name', 'secondMediaDisk');
+
+    $media = $this->testModelWithResponsiveImages
+        ->addMedia($this->getTestJpg())
+        ->toMediaCollection();
+
+    $media->refresh();
+
+    Storage::disk('secondMediaDisk')->put($media->getPathRelativeToRoot('thumb'), 'already generated');
+
+    $copiedMedia = $media->copyWithConversions(
+        TestModelWithResponsiveImages::create(['name' => 'another-test']),
+        diskName: 'secondMediaDisk',
+    );
+
+    expect($media->disk)->toBe('public');
+    expect($copiedMedia->disk)->toBe('secondMediaDisk');
+    expect($copiedMedia->conversions_disk)->toBe('secondMediaDisk');
+    expect(Storage::disk('secondMediaDisk')->get($copiedMedia->getPathRelativeToRoot('thumb')))->toBe('already generated');
+    expect($copiedMedia->responsiveImages('thumb')->getFilenames())->not->toBeEmpty();
+
+    foreach ($copiedMedia->responsiveImages('thumb')->getFilenames() as $fileName) {
+        expect(Storage::disk('secondMediaDisk')->exists("{$copiedMedia->id}/responsive-images/{$fileName}"))->toBeTrue();
+    }
 });

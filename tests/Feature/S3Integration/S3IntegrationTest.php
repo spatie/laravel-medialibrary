@@ -75,6 +75,28 @@ it('can copy media with its conversions on s3', function () {
     expect(Storage::disk('s3_disk')->get("{$this->s3BaseDirectory}/{$copiedMedia->id}/conversions/test-thumb.jpg"))->toBe('already generated');
 });
 
+it('copies conversions with encoded filenames and a disk root on s3', function () {
+    config()->set('filesystems.disks.s3_disk.root', 'copy-root');
+    config()->set('filesystems.disks.s3_disk.visibility', 'public');
+
+    $media = $this->testModelWithConversion
+        ->addMedia($this->getTestJpg())
+        ->usingFileName('image #20%.jpg')
+        ->toMediaCollection('default', 's3_disk');
+
+    Storage::disk('s3_disk')->put($media->getPathRelativeToRoot('thumb'), 'already generated');
+
+    $copiedMedia = $media->copyWithConversions(
+        TestModelWithConversion::create(['name' => 'another-test']),
+        diskName: 's3_disk',
+        fileName: 'copy #25%.jpg',
+    );
+
+    expect(Storage::disk('s3_disk')->get($copiedMedia->getPathRelativeToRoot('thumb')))->toBe('already generated');
+    expect(Storage::disk('s3_disk')->getVisibility($copiedMedia->getPathRelativeToRoot('thumb')))->toBe('public');
+    expect($copiedMedia->refresh()->hasGeneratedConversion('thumb'))->toBeTrue();
+});
+
 it('gives copied conversions the acl from the extra headers on s3', function () {
     config()->set('media-library.remote.extra_headers', ['ACL' => 'public-read']);
 
@@ -97,6 +119,7 @@ it('generates a conversion again when it cannot be copied on s3', function () {
         ->toMediaCollection('default', 's3_disk');
 
     Storage::disk('s3_disk')->delete($media->getPathRelativeToRoot('thumb'));
+    Storage::disk('s3_disk')->put($media->getPathRelativeToRoot('keep_original_format'), 'already generated');
 
     $copiedMedia = $media->copyWithConversions(
         TestModelWithConversion::create(['name' => 'another-test']),
@@ -106,6 +129,7 @@ it('generates a conversion again when it cannot be copied on s3', function () {
 
     assertS3FileExists("{$this->s3BaseDirectory}/{$copiedMedia->id}/conversions/test-thumb.jpg");
     assertS3FileExists("{$this->s3BaseDirectory}/{$copiedMedia->id}/conversions/test-keep_original_format.jpg");
+    expect(Storage::disk('s3_disk')->get($copiedMedia->getPathRelativeToRoot('keep_original_format')))->toBe('already generated');
 });
 
 it('can delete a file on s3', function () {
