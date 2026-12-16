@@ -136,6 +136,28 @@ it('respects custom disk resolution of the url generator for temporary responsiv
     'conversion' => 'thumb',
 ]);
 
+it('uses an opt-in responsive image signer without extending the default url generator', function () {
+    $urlGenerator = new class(app('config')) extends TestCdnUrlGenerator
+    {
+        public function getResponsiveImageTemporaryUrl(string $fileName, DateTimeInterface $expiration, array $options = []): string
+        {
+            return "{$this->getResponsiveImagesDirectoryUrl()}{$fileName}?expires={$expiration->getTimestamp()}&".http_build_query($options);
+        }
+    };
+
+    config()->set('media-library.url_generator', $urlGenerator::class);
+
+    $media = $this->testModelWithResponsiveImages
+        ->addMedia($this->getTestJpg())
+        ->toMediaCollection();
+
+    $options = ['ResponseContentType' => 'image/jpeg'];
+    $expectedUrl = "https://cdn.test/{$media->id}/responsive-images/test___thumb_50_41.jpg?expires={$this->expiration->getTimestamp()}&ResponseContentType=image%2Fjpeg";
+
+    expect($media->getResponsiveImageTemporaryUrls('thumb', $this->expiration, $options))->toBe([$expectedUrl]);
+    expect($media->getTemporarySrcset('thumb', $this->expiration, $options))->toStartWith("{$expectedUrl} 50w, data:image/svg+xml;base64,");
+});
+
 it('signs temporary responsive image urls on the conversions disk for url generators that do not extend the default one', function (string $conversionName, ?string $conversionsDisk) {
     config()->set('media-library.url_generator', TestCdnUrlGenerator::class);
 

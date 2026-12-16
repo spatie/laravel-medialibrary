@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Filesystem;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
-use Spatie\MediaLibrary\Support\UrlGenerator\DefaultUrlGenerator;
 use Spatie\MediaLibrary\Support\UrlGenerator\UrlGeneratorFactory;
 
 class ResponsiveImage
@@ -53,7 +52,7 @@ class ResponsiveImage
     {
         $urlGenerator = UrlGeneratorFactory::createForMedia($this->media, $this->conversionName());
 
-        if (! $urlGenerator instanceof DefaultUrlGenerator) {
+        if (! is_callable([$urlGenerator, 'getResponsiveImageTemporaryUrl'])) {
             $path = PathGeneratorFactory::create($this->media)->getPathForResponsiveImages($this->media).$this->fileName;
 
             return Storage::disk($this->media->conversions_disk ?: $this->media->disk)->temporaryUrl($path, $expiration, $options);
