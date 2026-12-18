@@ -2,6 +2,17 @@
 
 All notable changes to `laravel-medialibrary` will be documented in this file
 
+## 11.25.1 - 2026-12-18
+
+### What changed
+
+* Fix AVIF conversions containing JPEG bytes when `keepOriginalImageFormat()` is enabled. AVIF conversions now contain AVIF data matching their `.avif` extension. By @codemaster844 in https://github.com/spatie/laravel-medialibrary/pull/3992.
+* Add a regression test that checks the conversion MIME type.
+
+Other image formats and the default JPEG conversion behavior are unchanged. PHP and Laravel requirements are unchanged.
+
+**Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.25.0...11.25.1
+
 ## 11.25.0 - 2026-12-16
 
 ### What changed
