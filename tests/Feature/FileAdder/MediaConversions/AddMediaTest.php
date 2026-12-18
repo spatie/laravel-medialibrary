@@ -5,6 +5,7 @@ use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\UnableToWriteFile;
 use Spatie\MediaLibrary\Conversions\ConversionCollection;
+use Spatie\MediaLibrary\Conversions\ImageGenerators\Avif;
 use Spatie\MediaLibrary\Conversions\Manipulations;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModel;
@@ -59,6 +60,21 @@ it('can create a derived version for an image keeping the original format', func
         ->toMediaCollection('images');
 
     $this->assertFileExists($this->getMediaDirectory($media->id.'/conversions/test-keep_original_format.png'));
+});
+
+it('encodes a derived version of an avif as avif when keeping the original format', function () {
+    if (! (new Avif)->requirementsAreInstalled()) {
+        $this->markTestSkipped('Skipping avif test because requirements to run it are not met');
+    }
+
+    $media = $this->testModelWithConversion
+        ->addMedia($this->getTestAvif())
+        ->toMediaCollection('images');
+
+    $path = $this->getMediaDirectory($media->id.'/conversions/test-keep_original_format.avif');
+
+    $this->assertFileExists($path);
+    expect(mime_content_type($path))->toEqual('image/avif');
 });
 
 it('will use the name of the conversion for naming the converted file', function () {
