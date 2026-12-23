@@ -115,7 +115,7 @@ class MediaRepository
     {
         return $this->query()->where(fn (Builder $query) => $query->whereDoesntHave(
             'model',
-            fn (Builder $q) => $q->hasMacro('withTrashed') ? $q->withTrashed() : $q, // @phpstan-ignore method.notFound
+            fn (Builder $q) => $q->withoutGlobalScopes(),
         ));
     }
 

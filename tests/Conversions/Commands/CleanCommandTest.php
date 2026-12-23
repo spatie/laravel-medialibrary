@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskDoesNotExist;
@@ -598,4 +599,31 @@ it('will not clean media items on soft deleted models', function () {
     $this->assertDatabaseHas('media', [
         'id' => $media->id,
     ]);
+});
+
+it('will not clean media items on models hidden by a global scope', function () {
+    $testModelClass = new class extends TestModel
+    {
+        protected static function booted(): void
+        {
+            self::addGlobalScope('hidden', fn (Builder $query) => $query->where('name', '!=', 'test'));
+        }
+    };
+
+    /** @var TestModel $testModel */
+    $testModel = $testModelClass::withoutGlobalScopes()->find($this->testModel->id);
+
+    $media = $testModel->addMedia($this->getTestJpg())->toMediaCollection('images');
+
+    expect($testModelClass::find($testModel->id))->toBeNull();
+
+    $this->artisan('media-library:clean', [
+        '--delete-orphaned' => 'true',
+    ]);
+
+    // This media should still exist.
+    $this->assertDatabaseHas('media', [
+        'id' => $media->id,
+    ]);
+    expect($this->getMediaDirectory("{$media->id}/test.jpg"))->toBeFile();
 });
