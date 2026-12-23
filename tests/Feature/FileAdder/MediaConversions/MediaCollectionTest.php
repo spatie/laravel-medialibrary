@@ -300,31 +300,53 @@ test('if the only keeps latest method is specified it will delete all other medi
     expect($model->getMedia('images'))->toHaveCount(3);
 });
 
-test('collection size limits are enforced when the media relation is already loaded', function (int $limit, array $fileNames, array $expectedFileNames) {
+test('collection size limits are enforced when the media relation is already loaded', function (int $limit, array $fileNames, array $expectedFileNames, int $preloadAfter) {
     $testModel = new class extends TestModelWithConversion
     {
         public static int $limit;
 
         public function registerMediaCollections(): void
         {
-            $this
-                ->addMediaCollection('images')
-                ->onlyKeepLatest(self::$limit);
+            $collection = $this->addMediaCollection('images');
+
+            self::$limit === 1
+                ? $collection->singleFile()
+                : $collection->onlyKeepLatest(self::$limit);
         }
     };
 
     $testModel::$limit = $limit;
 
     $model = $testModel::create(['name' => 'testmodel']);
+    $otherModel = $testModel::create(['name' => 'other model']);
+    $otherModelMedia = $otherModel->addMedia($this->getTestJpg())->preservingOriginal()->toMediaCollection('images');
+    $otherCollectionMedia = $model->addMedia($this->getTestJpg())->preservingOriginal()->toMediaCollection('other-images');
+    $addedMedia = [];
 
-    $model->getMedia('images');
+    foreach ($fileNames as $index => $fileName) {
+        if ($index === $preloadAfter) {
+            $model->getMedia('images');
+        }
 
-    foreach ($fileNames as $fileName) {
-        $model->addMedia($this->getTestJpg())->preservingOriginal()->usingFileName($fileName)->toMediaCollection('images');
+        $addedMedia[] = $model->addMedia($this->getTestJpg())->preservingOriginal()->usingFileName($fileName)->toMediaCollection('images');
     }
 
     expect($model->fresh()->getMedia('images')->pluck('file_name')->all())->toBe($expectedFileNames);
+    expect($model->getMedia('images')->pluck('file_name')->all())->toBe($expectedFileNames);
+
+    foreach ($addedMedia as $media) {
+        $shouldExist = in_array($media->file_name, $expectedFileNames);
+
+        expect(file_exists($media->getPath()))->toBe($shouldExist);
+        expect(file_exists($media->getPath('thumb')))->toBe($shouldExist);
+    }
+
+    foreach ([$otherModelMedia, $otherCollectionMedia] as $media) {
+        expect($media->fresh())->not->toBeNull();
+        expect(file_exists($media->getPath()))->toBeTrue();
+        expect(file_exists($media->getPath('thumb')))->toBeTrue();
+    }
 })->with([
     'single file' => [1, ['1.jpg', '2.jpg'], ['2.jpg']],
     'latest two' => [2, ['1.jpg', '2.jpg', '3.jpg'], ['2.jpg', '3.jpg']],
-]);
+])->with(['empty relation' => 0, 'existing media' => 1]);
