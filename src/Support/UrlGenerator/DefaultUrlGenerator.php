@@ -35,7 +35,9 @@ class DefaultUrlGenerator extends BaseUrlGenerator
     {
         $path = $this->pathGenerator->getPathForResponsiveImages($this->media);
 
-        return Str::finish($this->getResponsiveImagesDisk()->url($path), '/');
+        $url = $this->getResponsiveImagesDisk()->url($path);
+
+        return Str::finish(Str::before($url, '?'), '/').(strstr($url, '?') ?: '');
     }
 
     public function getResponsiveImageTemporaryUrl(string $fileName, DateTimeInterface $expiration, array $options = []): string
