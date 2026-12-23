@@ -682,6 +682,7 @@ class FileAdder
                     ->take($collectionSizeLimit - 1)
                     ->push($media);
 
+                $model->unsetRelation('media');
                 $model->clearMediaCollectionExcept($media->collection_name, $mediaToKeep);
             }
         }

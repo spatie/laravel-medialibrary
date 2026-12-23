@@ -299,3 +299,32 @@ test('if the only keeps latest method is specified it will delete all other medi
     $this->assertFalse($model->getMedia('images')->contains(fn ($model) => $model->is($firstFile)));
     expect($model->getMedia('images'))->toHaveCount(3);
 });
+
+test('collection size limits are enforced when the media relation is already loaded', function (int $limit, array $fileNames, array $expectedFileNames) {
+    $testModel = new class extends TestModelWithConversion
+    {
+        public static int $limit;
+
+        public function registerMediaCollections(): void
+        {
+            $this
+                ->addMediaCollection('images')
+                ->onlyKeepLatest(self::$limit);
+        }
+    };
+
+    $testModel::$limit = $limit;
+
+    $model = $testModel::create(['name' => 'testmodel']);
+
+    $model->getMedia('images');
+
+    foreach ($fileNames as $fileName) {
+        $model->addMedia($this->getTestJpg())->preservingOriginal()->usingFileName($fileName)->toMediaCollection('images');
+    }
+
+    expect($model->fresh()->getMedia('images')->pluck('file_name')->all())->toBe($expectedFileNames);
+})->with([
+    'single file' => [1, ['1.jpg', '2.jpg'], ['2.jpg']],
+    'latest two' => [2, ['1.jpg', '2.jpg', '3.jpg'], ['2.jpg', '3.jpg']],
+]);
