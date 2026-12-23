@@ -280,6 +280,19 @@ it('keeps every live custom directory on its storage disk', function () {
     $this->assertDirectoryDoesNotExist($unusedConversionsDirectory);
 });
 
+it('keeps live media when the prefix has a trailing slash', function () {
+    config()->set('media-library.prefix', 'prefix/');
+
+    $media = $this->testModel
+        ->addMedia($this->getTestJpg())
+        ->preservingOriginal()
+        ->toMediaCollection('collection1');
+
+    $this->artisan('media-library:clean');
+
+    expect($this->getMediaDirectory("prefix/{$media->id}/test.jpg"))->toBeFile();
+});
+
 it('can clean responsive images for deprecated conversions', function () {
     $media = $this->testModelWithResponsiveImages
         ->addMedia($this->getTestJpg())
