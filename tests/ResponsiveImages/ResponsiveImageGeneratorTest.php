@@ -4,11 +4,13 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\Conversions\Conversion;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\ResponsiveImages\Events\ResponsiveImagesGeneratedEvent;
 use Spatie\MediaLibrary\ResponsiveImages\ResponsiveImageGenerator;
 use Spatie\MediaLibrary\ResponsiveImages\TinyPlaceholderGenerator\TinyPlaceholderGenerator;
 use Spatie\MediaLibrary\Support\FileRemover\DefaultFileRemover;
 use Spatie\MediaLibrary\Tests\TestSupport\TestCustomPathGenerator;
+use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModel;
 
 beforeEach(function () {
     $this->fileName = 'test';
@@ -223,4 +225,27 @@ it('removes old responsive images from the conversions disk when regenerating', 
         "{$media->id}/responsive-images/other___media_library_original_999_823.jpg",
     ]);
     expect(Storage::disk('public')->allFiles())->toBe(["{$media->id}/{$this->fileName}.jpg"]);
+});
+
+it('keeps the responsive images of a conversion whose name starts with another conversion name', function () {
+    $testModelClass = new class extends TestModel
+    {
+        public function registerMediaConversions(?Media $media = null): void
+        {
+            $this->addMediaConversion('thumbnail')->width(60)->withResponsiveImages()->nonQueued();
+            $this->addMediaConversion('thumb')->width(50)->withResponsiveImages()->nonQueued();
+        }
+    };
+
+    $media = $testModelClass::find($this->testModel->id)
+        ->addMedia($this->getTestJpg())
+        ->toMediaCollection();
+
+    $fileNames = $media->fresh()->responsiveImages('thumbnail')->getFilenames();
+
+    expect($fileNames)->not->toBeEmpty();
+
+    foreach ($fileNames as $fileName) {
+        expect($this->getTempDirectory("media/1/responsive-images/{$fileName}"))->toBeFile();
+    }
 });
