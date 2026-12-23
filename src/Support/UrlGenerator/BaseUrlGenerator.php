@@ -73,9 +73,13 @@ abstract class BaseUrlGenerator implements UrlGenerator
 
     protected function getUrlEncodedPathRelativeToRoot(): string
     {
-        $driver = config("filesystems.disks.{$this->getDiskName()}.driver");
+        $diskName = $this->getDiskName();
+        $driver = config("filesystems.disks.{$diskName}.driver");
 
-        if ($driver !== 'local') {
+        // The S3 client encodes the path, but it isn't used when the disk has a custom url.
+        $isS3DiskWithCustomUrl = $driver === 's3' && ! is_null(config("filesystems.disks.{$diskName}.url"));
+
+        if ($driver !== 'local' && ! $isS3DiskWithCustomUrl) {
             return $this->getPathRelativeToRoot();
         }
 
