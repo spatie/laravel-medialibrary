@@ -4,6 +4,7 @@ namespace Spatie\MediaLibrary\ResponsiveImages;
 
 use DateTimeInterface;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Filesystem;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
@@ -39,10 +40,13 @@ class ResponsiveImage
     {
         $urlGenerator = UrlGeneratorFactory::createForMedia($this->media, $this->conversionName());
 
-        $url = $urlGenerator->getResponsiveImagesDirectoryUrl().rawurlencode($this->fileName);
+        $directoryUrl = $urlGenerator->getResponsiveImagesDirectoryUrl();
+        $query = strstr($directoryUrl, '?') ?: '';
+        $url = Str::before($directoryUrl, '?').rawurlencode($this->fileName).$query;
 
         if (config('media-library.version_urls') === true) {
-            $url = "{$url}?v={$this->media->updated_at->timestamp}";
+            $separator = $query === '' ? '?' : '&';
+            $url = "{$url}{$separator}v={$this->media->updated_at->timestamp}";
         }
 
         return $url;

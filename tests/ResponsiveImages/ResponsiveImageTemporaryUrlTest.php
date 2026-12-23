@@ -136,7 +136,9 @@ it('respects custom disk resolution of the url generator for temporary responsiv
     'conversion' => 'thumb',
 ]);
 
-it('uses an opt-in responsive image signer without extending the default url generator', function () {
+it('uses an opt-in responsive image signer without extending the default url generator', function (bool $versioned) {
+    config()->set('media-library.version_urls', $versioned);
+
     $urlGenerator = new class(app('config')) extends TestCdnUrlGenerator
     {
         public function getResponsiveImageTemporaryUrl(string $fileName, DateTimeInterface $expiration, array $options = []): string
@@ -156,7 +158,7 @@ it('uses an opt-in responsive image signer without extending the default url gen
 
     expect($media->getResponsiveImageTemporaryUrls('thumb', $this->expiration, $options))->toBe([$expectedUrl]);
     expect($media->getTemporarySrcset('thumb', $this->expiration, $options))->toStartWith("{$expectedUrl} 50w, data:image/svg+xml;base64,");
-});
+})->with([false, true]);
 
 it('signs temporary responsive image urls on the conversions disk for url generators that do not extend the default one', function (string $conversionName, ?string $conversionsDisk) {
     config()->set('media-library.url_generator', TestCdnUrlGenerator::class);
@@ -188,7 +190,9 @@ it('signs temporary responsive image urls on the conversions disk for url genera
     'conversion' => 'thumb',
 ])->with(['secondMediaDisk', 'public', null]);
 
-it('serves temporary responsive images from a private disk', function (string $conversionName, string $conversionsDisk) {
+it('serves temporary responsive images from a private disk', function (string $conversionName, string $conversionsDisk, bool $versioned) {
+    config()->set('media-library.version_urls', $versioned);
+
     $media = $this->testModelWithResponsiveImages
         ->addMedia($this->getTestJpg())
         ->withResponsiveImages()
@@ -216,7 +220,7 @@ it('serves temporary responsive images from a private disk', function (string $c
 })->with([
     'original' => '',
     'conversion' => 'thumb',
-])->with(['privateMediaDisk', 'privateConversionsDisk']);
+])->with(['privateMediaDisk', 'privateConversionsDisk'])->with([false, true]);
 
 it('rejects tampered and expired temporary responsive image urls', function () {
     $media = $this->testModelWithResponsiveImages
