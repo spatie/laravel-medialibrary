@@ -7,7 +7,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\ResponsiveImages\ResponsiveImage;
 use Spatie\MediaLibrary\Tests\TestSupport\UrlGenerators\TestCdnUrlGenerator;
 
-it('keeps responsive image filenames before directory url query strings', function (string $query, bool $versioned, string $generator, string $fileName) {
+it('keeps responsive image filenames before directory url query strings', function (string $query, bool $versioned, string $generator, string $fileName, string $encodedFileName) {
     config()->set('media-library.version_urls', $versioned);
 
     $media = new Media;
@@ -43,7 +43,7 @@ it('keeps responsive image filenames before directory url query strings', functi
         Storage::shouldReceive('disk')->with('public')->once()->andReturn($disk);
     }
 
-    $expected = 'https://cdn.test/123/responsive-images/'.rawurlencode($fileName).$query;
+    $expected = 'https://cdn.test/123/responsive-images/'.$encodedFileName.$query;
 
     if ($versioned) {
         $expected .= ($query === '' ? '?' : '&').'v=1700000000';
@@ -53,7 +53,9 @@ it('keeps responsive image filenames before directory url query strings', functi
 })->with([
     'without a query' => '',
     'with a query' => '?download=1&label=a%2Fb',
+    'empty query' => '?',
+    'opaque CDN query' => '?token=abc+def%2f%2B%3D&token=second&flag&empty=&redirect=/path/',
 ])->with([false, true])->with(['default', 'default without trailing slash', 'custom'])->with([
-    'plain filename' => 'test___media_library_original_100_100.jpg',
-    'encoded filename' => 'tést %20___media_library_original_100_100.jpg',
+    'plain filename' => ['test___media_library_original_100_100.jpg', 'test___media_library_original_100_100.jpg'],
+    'encoded filename' => ['tést %20___media_library_original_100_100.jpg', 't%C3%A9st%20%2520___media_library_original_100_100.jpg'],
 ]);
