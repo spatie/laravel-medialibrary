@@ -2,6 +2,19 @@
 
 All notable changes to `laravel-medialibrary` will be documented in this file
 
+## 11.25.2 - 2026-12-23
+
+### What changed
+
+* Fix `singleFile()` and `onlyKeepLatest()` when the model's media relation was already loaded. Adding media now removes surplus files as intended, including their conversions. By @arnavsharma93 in https://github.com/spatie/laravel-medialibrary/pull/3995. Fixes https://github.com/spatie/laravel-medialibrary/issues/3994.
+* Fix responsive image URLs when the directory URL contains a query string. Filenames stay in the path, query bytes are preserved, and URL versions use `&` when a query already exists. By @TosunDebug in https://github.com/spatie/laravel-medialibrary/pull/3993.
+
+Regression tests cover collection and model isolation, custom URL generators, opaque CDN queries, and temporary signed image retrieval with URL versioning enabled.
+
+Existing APIs and PHP and Laravel requirements are unchanged.
+
+**Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.25.1...11.25.2
+
 ## 11.25.1 - 2026-12-18
 
 ### What changed
