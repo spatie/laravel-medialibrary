@@ -603,6 +603,19 @@ it('can add data uri prefixed base64 encoded file to the medialibrary', function
     $this->assertFileExists($this->getMediaDirectory($media->id.'/'.$media->file_name));
 });
 
+it('can add a data uri with parameters before the base64 marker', function (string $prefix) {
+    $media = $this->testModel
+        ->addMediaFromBase64($prefix.base64_encode('hello'))
+        ->usingFileName('hello.txt')
+        ->toMediaCollection();
+
+    expect(file_get_contents($media->getPath()))->toEqual('hello');
+})->with([
+    'data:text/plain;charset=utf-8;base64,',
+    'data:audio/webm;codecs=opus;base64,',
+    'data:video/webm;codecs=vp9,opus;base64,',
+]);
+
 it('will throw an exception when adding invalid base64 data', function () {
     $testFile = $this->getTestJpg();
     $invalidBase64Data = file_get_contents($testFile);
