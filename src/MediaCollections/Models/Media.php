@@ -606,11 +606,16 @@ class Media extends Model implements Attachable, Htmlable, Responsable
 
     public function mailAttachment(string $conversion = ''): Attachment
     {
-        $diskName = $conversion === ''
-            ? $this->disk
-            : ($this->conversions_disk ?: $this->disk);
+        if ($conversion !== '') {
+            $diskName = $this->conversions_disk ?: $this->disk;
+            $path = $this->getPathRelativeToRoot($conversion);
 
-        $attachment = Attachment::fromStorageDisk($diskName, $this->getPathRelativeToRoot($conversion))->as($this->file_name);
+            return Attachment::fromStorageDisk($diskName, $path)
+                ->as(basename($path))
+                ->withMime(Storage::disk($diskName)->mimeType($path) ?: 'application/octet-stream');
+        }
+
+        $attachment = Attachment::fromStorageDisk($this->disk, $this->getPathRelativeToRoot())->as($this->file_name);
 
         if ($this->mime_type) {
             $attachment->withMime($this->mime_type);

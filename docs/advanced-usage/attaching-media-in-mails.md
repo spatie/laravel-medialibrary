@@ -59,4 +59,4 @@ class BlogPostThumbnailMail extends Mailable
 
 ## Customizing the attachment
 
-By default, the attachment uses the media item's `file_name` and `mime_type`. To customize how attachments are built, [use a custom `Media` model](/docs/laravel-medialibrary/v11/advanced-usage/using-your-own-model) and override `toMailAttachment()` or `mailAttachment()`.
+By default, the attachment uses the media item's `file_name` and `mime_type`. An attached conversion uses the file name and MIME type of the conversion. To customize how attachments are built, [use a custom `Media` model](/docs/laravel-medialibrary/v11/advanced-usage/using-your-own-model) and override `toMailAttachment()` or `mailAttachment()`.
