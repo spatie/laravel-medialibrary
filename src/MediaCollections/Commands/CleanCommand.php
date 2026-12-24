@@ -188,6 +188,10 @@ class CleanCommand extends Command
 
     protected function shouldGenerateResponsiveImagesForOriginal(Media $media): bool
     {
+        if ($media->getCustomProperty(Media::RESPONSIVE_IMAGES_REQUESTED_CUSTOM_PROPERTY)) {
+            return true;
+        }
+
         $modelName = Arr::get(Relation::morphMap(), $media->model_type, $media->model_type);
 
         if (! class_exists($modelName)) {

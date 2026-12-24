@@ -622,7 +622,13 @@ class FileAdder
     {
         $this->guardAgainstDisallowedFileAdditions($media);
 
+        $responsiveImagesRequestedForFile = $this->generateResponsiveImages;
+
         $this->checkGenerateResponsiveImages($media);
+
+        if ($responsiveImagesRequestedForFile) {
+            $media->setCustomProperty(Media::RESPONSIVE_IMAGES_REQUESTED_CUSTOM_PROPERTY, true);
+        }
 
         if (! $media->getConnectionName()) {
             $media->setConnection($model->getConnectionName());

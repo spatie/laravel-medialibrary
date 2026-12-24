@@ -359,6 +359,41 @@ it('can clean responsive images for original when collection no longer generates
     $this->assertFileDoesNotExist($originalResponsiveImagesPath);
 });
 
+it('keeps responsive images for original when they were requested for the file', function () {
+    $media = $this->testModelWithConversion
+        ->addMedia($this->getTestJpg())
+        ->preservingOriginal()
+        ->withResponsiveImages()
+        ->toMediaCollection();
+
+    expect($media->getCustomProperty(Media::RESPONSIVE_IMAGES_REQUESTED_CUSTOM_PROPERTY))->toBeTrue();
+
+    $originalResponsiveImageFileName = "{$media->file_name}___media_library_original_340_280.jpg";
+    $responsiveImagesDir = $this->getMediaDirectory("{$media->id}/responsive-images");
+
+    if (! is_dir($responsiveImagesDir)) {
+        mkdir($responsiveImagesDir);
+    }
+
+    $originalResponsiveImagesPath = $responsiveImagesDir.'/'.$originalResponsiveImageFileName;
+    touch($originalResponsiveImagesPath);
+
+    $media->responsive_images = [
+        'media_library_original' => [
+            'base64svg' => 'data:image/svg+xml;base64,PCPg==',
+            'urls' => [$originalResponsiveImageFileName],
+        ],
+    ];
+    $media->save();
+
+    $this->artisan('media-library:clean');
+
+    $media->refresh();
+
+    expect($media->responsive_images)->toHaveKey('media_library_original');
+    $this->assertFileExists($originalResponsiveImagesPath);
+});
+
 it('will throw an exception when using a non existing disk', function () {
     $this->expectException(DiskDoesNotExist::class);
 
