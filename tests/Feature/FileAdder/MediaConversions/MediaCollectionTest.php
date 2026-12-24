@@ -278,6 +278,52 @@ test('a single file collection keeps the media that was just added even when it 
     expect($destination->fresh()->getFirstMedia('avatar')->file_name)->toBe('bucket-new.jpg');
 });
 
+test('files added to an unsaved model are processed with the settings of their own file adder', function () {
+    $testModel = new class extends TestModelWithConversion
+    {
+        public function registerMediaCollections(): void
+        {
+            $this
+                ->addMediaCollection('avatar')
+                ->singleFile();
+        }
+    };
+
+    foreach (['first', 'second'] as $name) {
+        $model = new $testModel(['name' => $name]);
+
+        $model->addMedia($this->getTestJpg())->preservingOriginal()->toMediaCollection('avatar');
+        $model->addMedia($this->getTestPng())->preservingOriginal()->withResponsiveImages()->toMediaCollection('avatar');
+        $model->save();
+
+        $media = $model->fresh()->getMedia('avatar');
+
+        expect($media)->toHaveCount(1);
+        expect($media->first()->file_name)->toBe('test.png');
+        expect($media->first()->getResponsiveImageUrls())->not->toBeEmpty();
+    }
+});
+
+test('a clone of an unsaved model can be saved with its pending media', function () {
+    $testModel = new class extends TestModelWithConversion
+    {
+        public function registerMediaCollections(): void
+        {
+            $this
+                ->addMediaCollection('avatar')
+                ->singleFile();
+        }
+    };
+
+    $model = new $testModel(['name' => 'original']);
+    $model->addMedia($this->getTestJpg())->preservingOriginal()->toMediaCollection('avatar');
+
+    $clone = clone $model;
+    $clone->save();
+
+    expect($clone->fresh()->getMedia('avatar'))->toHaveCount(1);
+});
+
 test('if the only keeps latest method is specified it will delete all other media and will only keep the latest n ones', function () {
     $testModel = new class extends TestModelWithConversion
     {

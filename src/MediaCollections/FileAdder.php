@@ -608,7 +608,7 @@ class FileAdder
 
             $class::created(function ($model) {
                 $model->processUnattachedMedia(function (Media $media, self $fileAdder) use ($model) {
-                    $this->processMediaItem($model, $media, $fileAdder);
+                    $fileAdder->setSubject($model)->processMediaItem($model, $media, $fileAdder);
                 });
             });
 
