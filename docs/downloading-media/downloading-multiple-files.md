@@ -20,7 +20,7 @@ class DownloadMediaController
 }
 ```
 
-If two files in the stream share the same filename, `MediaStream` appends a numeric suffix (`file (1).jpg`, `file (2).jpg`) automatically. To organize files into subfolders inside the zip, set the [`zip_filename_prefix` custom property](/docs/laravel-medialibrary/v11/advanced-usage/using-custom-properties#zip-file-folders) on each media item.
+If two files in the stream share the same filename, `MediaStream` appends the next available numeric suffix (`file (1).jpg`, `file (2).jpg`) automatically. If that path is already used by an earlier file in the ZIP, it skips to the next suffix. To organize files into subfolders inside the zip, set the [`zip_filename_prefix` custom property](/docs/laravel-medialibrary/v11/advanced-usage/using-custom-properties#zip-file-folders) on each media item.
 
 ## Customizing ZipStream options
 

@@ -14,6 +14,8 @@ class MediaStream implements Responsable
 
     private array $nameCounters = [];
 
+    private array $zipEntryNames = [];
+
     protected array $zipOptions;
 
     public static function create(string $zipName): self
@@ -99,6 +101,7 @@ class MediaStream implements Responsable
 
     protected function getZipStreamContents(): Collection
     {
+        $this->zipEntryNames = [];
 
         return $this->mediaItems->map(fn (Media $media, $mediaItemIndex) => [
             'fileNameInZip' => $this->getZipFileNamePrefix($this->mediaItems, $mediaItemIndex).$this->getFileNameWithSuffix($this->mediaItems, $mediaItemIndex),
@@ -113,21 +116,29 @@ class MediaStream implements Responsable
         $prefix = $this->getZipFileNamePrefix($mediaItems, $currentIndex);
         $key = $prefix.$fileName;
 
-        $count = ($this->nameCounters[$key] ?? 0);
-        $this->nameCounters[$key] = $count + 1;
+        $count = $this->nameCounters[$key] ?? 0;
 
-        if ($count === 0) {
+        if ($count === 0 && ! isset($this->zipEntryNames[$key])) {
+            $this->nameCounters[$key] = 1;
+            $this->zipEntryNames[$key] = true;
+
             return $fileName;
         }
 
         $extension = pathinfo($fileName, PATHINFO_EXTENSION);
         $fileNameWithoutExtension = pathinfo($fileName, PATHINFO_FILENAME);
+        $extensionWithDot = $extension === '' ? '' : ".{$extension}";
+        $count = max(1, $count);
 
-        if ($extension === '') {
-            return "{$fileNameWithoutExtension} ({$count})";
-        }
+        do {
+            $candidate = "{$fileNameWithoutExtension} ({$count}){$extensionWithDot}";
+            $count++;
+        } while (isset($this->zipEntryNames[$prefix.$candidate]));
 
-        return "{$fileNameWithoutExtension} ({$count}).{$extension}";
+        $this->nameCounters[$key] = $count;
+        $this->zipEntryNames[$prefix.$candidate] = true;
+
+        return $candidate;
     }
 
     protected function getZipFileNamePrefix(Collection $mediaItems, int $currentIndex): string
