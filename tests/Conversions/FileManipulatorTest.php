@@ -7,6 +7,8 @@ use Spatie\MediaLibrary\Conversions\ConversionCollection;
 use Spatie\MediaLibrary\Conversions\Events\ConversionWillStartEvent;
 use Spatie\MediaLibrary\Conversions\FileManipulator;
 use Spatie\MediaLibrary\MediaCollections\Filesystem;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModel;
 
 beforeEach(function () {
     $this->conversionName = 'test';
@@ -15,7 +17,7 @@ beforeEach(function () {
 
 it('does not perform manipulations if not necessary', function () {
     $imageFile = $this->getTestJpg();
-    $media = $this->testModelWithoutMediaConversions->addMedia($this->getTestJpg())->toMediaCollection();
+    $media = $this->testModelWithoutMediaConversions->addMedia($imageFile)->preservingOriginal()->toMediaCollection();
 
     $conversionTempFile = (new PerformManipulationsAction)->execute(
         $media,
@@ -23,7 +25,29 @@ it('does not perform manipulations if not necessary', function () {
         $imageFile
     );
 
-    expect($conversionTempFile)->toEqual($imageFile);
+    expect($conversionTempFile)->not->toEqual($imageFile)
+        ->and($conversionTempFile)->toBeFile()
+        ->and($imageFile)->toBeFile()
+        ->and(file_get_contents($conversionTempFile))->toBe(file_get_contents($imageFile));
+});
+
+it('generates later conversions after a conversion without manipulations', function () {
+    $model = new class(['name' => 'conversions']) extends TestModel
+    {
+        public function registerMediaConversions(?Media $media = null): void
+        {
+            $this->addMediaConversion('copy')->withoutManipulations()->nonQueued();
+            $this->addMediaConversion('thumb')->width(37)->nonQueued();
+        }
+    };
+    $model->save();
+
+    $media = $model->addMedia($this->getTestJpg())->toMediaCollection();
+
+    expect($media->fresh()->hasGeneratedConversion('copy'))->toBeTrue()
+        ->and($media->fresh()->hasGeneratedConversion('thumb'))->toBeTrue()
+        ->and(file_get_contents($media->getPath('copy')))->toBe(file_get_contents($media->getPath()))
+        ->and(getimagesize($media->getPath('thumb'))[0])->toBe(37);
 });
 
 it('deletes temporary directory if copied file is empty or missing', function (bool $createFile) {
