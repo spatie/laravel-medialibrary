@@ -603,6 +603,19 @@ it('can add data uri prefixed base64 encoded file to the medialibrary', function
     $this->assertFileExists($this->getMediaDirectory($media->id.'/'.$media->file_name));
 });
 
+it('can add a data uri with parameters before the base64 marker', function (string $prefix) {
+    $media = $this->testModel
+        ->addMediaFromBase64($prefix.base64_encode('hello'))
+        ->usingFileName('hello.txt')
+        ->toMediaCollection();
+
+    expect(file_get_contents($media->getPath()))->toEqual('hello');
+})->with([
+    'data:text/plain;charset=utf-8;base64,',
+    'data:audio/webm;codecs=opus;base64,',
+    'data:video/webm;codecs=vp9,opus;base64,',
+]);
+
 it('will throw an exception when adding invalid base64 data', function () {
     $testFile = $this->getTestJpg();
     $invalidBase64Data = file_get_contents($testFile);
@@ -613,6 +626,22 @@ it('will throw an exception when adding invalid base64 data', function () {
         ->addMediaFromBase64($invalidBase64Data)
         ->toMediaCollection();
 });
+
+it('will throw an exception when adding malformed base64 data uris', function (string $dataUri) {
+    $this->expectException(InvalidBase64Data::class);
+
+    $this->testModel->addMediaFromBase64($dataUri)->toMediaCollection();
+})->with([
+    'missing comma' => 'data:text/plain;charset=utf-8;base64',
+    'space before comma' => 'data:text/plain;charset=utf-8;base64 ,aGVsbG8=',
+    'invalid alphabet' => 'data:text/plain;charset=utf-8;base64,aGVsbG8!',
+    'missing padding' => 'data:text/plain;charset=utf-8;base64,aGVsbG8',
+    'noncanonical padding bits' => 'data:text/plain;charset=utf-8;base64,aGVsbG9=',
+    'whitespace in payload' => "data:text/plain;charset=utf-8;base64,aGVs\nbG8=",
+    'trailing semicolon' => 'data:text/plain;base64,aGVsbG8=;ignored',
+    'trailing comma' => 'data:text/plain;base64,aGVsbG8=,ignored',
+    'repeated marker' => 'data:text/plain;base64,aGVsbG8=;base64,aGVsbG8=',
+]);
 
 it('will throw an exception when adding invalid base64 mime type', function () {
     $testFile = $this->getTestJpg();

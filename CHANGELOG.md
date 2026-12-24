@@ -2,6 +2,17 @@
 
 All notable changes to `laravel-medialibrary` will be documented in this file
 
+## 11.25.3 - 2026-12-24
+
+### What changed
+
+* Fix `addMediaFromBase64()` for data URIs with parameters before `;base64`, including `charset=utf-8` and `codecs=vp9,opus`. By @arnavsharma93 in https://github.com/spatie/laravel-medialibrary/pull/4003.
+* Add regression coverage for malformed input. Invalid payloads, padding, whitespace, missing delimiters, and trailing data throw `InvalidBase64Data`.
+
+Plain base64 strings and ordinary base64 data URIs keep working as before.
+
+**Full Changelog**: https://github.com/spatie/laravel-medialibrary/compare/11.25.2...11.25.3
+
 ## 11.25.2 - 2026-12-23
 
 ### What changed

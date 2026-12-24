@@ -211,6 +211,19 @@ it('will remove responsive images when using custom file namer', function () {
     expect(File::exists($this->getMediaDirectory($media->getKey())))->toBeFalse();
 });
 
+it('will remove all files when the prefix has a leading or trailing slash', function (string $prefix) {
+    config(['media-library.prefix' => $prefix]);
+
+    $media = $this->testModelWithResponsiveImages->addMedia($this->getTestJpg())->toMediaCollection();
+
+    expect(Storage::disk('public')->allFiles("prefix/{$media->id}/conversions"))->not->toBeEmpty();
+    expect(Storage::disk('public')->allFiles("prefix/{$media->id}/responsive-images"))->not->toBeEmpty();
+
+    $media->delete();
+
+    expect(Storage::disk('public')->allFiles())->toBe([]);
+})->with(['/prefix', 'prefix/']);
+
 it('will not remove the files when should delete preserving media returns true', function () {
     $testModelClass = new class extends TestModel
     {
