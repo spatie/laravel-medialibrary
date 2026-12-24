@@ -36,6 +36,17 @@ it('can create an attachment to a conversion', function () {
     expect($mailAttachment)->toBeInstanceOf(Attachment::class);
 });
 
+it('uses the file name and mime type of the conversion', function () {
+    $media = $this->testModelWithConversion
+        ->addMedia($this->getTestPng())
+        ->toMediaCollection();
+
+    $mailAttachment = $media->mailAttachment('thumb');
+
+    expect($mailAttachment->as)->toBe('test-thumb.jpg');
+    expect($mailAttachment->mime)->toBe('image/jpeg');
+});
+
 it('can send a mail with conversion attached', function () {
     $mailable = new MediaConversionAttachmentMail(Media::first());
 
@@ -45,7 +56,7 @@ it('can send a mail with conversion attached', function () {
     expect(true)->toBeTrue();
 });
 
-it('attaches the correct file from its storage disk', function (string $conversionName, ?string $conversionsDisk) {
+it('attaches the correct file from its storage disk', function (string $conversionName, string $fileName, string $mimeType, ?string $conversionsDisk) {
     $diskName = $conversionsDisk ?: 'public';
 
     $media = $this->testModelWithConversion
@@ -70,9 +81,12 @@ it('attaches the correct file from its storage disk', function (string $conversi
 
     expect($attachments)->toHaveCount(1);
     expect($attachments[0]->getBody())->toBe(Storage::disk($conversionName === '' ? 'public' : $diskName)->get($media->getPathRelativeToRoot($conversionName)));
-    expect($attachments[0]->getFilename())->toBe($media->file_name);
-    expect($attachments[0]->getMediaType().'/'.$attachments[0]->getMediaSubtype())->toBe($media->mime_type);
-})->with(['original' => '', 'conversion' => 'thumb'])
+    expect($attachments[0]->getFilename())->toBe($fileName);
+    expect($attachments[0]->getMediaType().'/'.$attachments[0]->getMediaSubtype())->toBe($mimeType);
+})->with([
+    'original' => ['', 'test.png', 'image/png'],
+    'conversion' => ['thumb', 'test-thumb.jpg', 'image/jpeg'],
+])
     ->with(['secondMediaDisk', 'public', null, '']);
 
 it('will throw an exception when attaching a media specifying a non-existing conversion', function () {
