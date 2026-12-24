@@ -37,6 +37,21 @@ php artisan media-library:clean "App\Models\Post" images s3
 - `--delete-orphaned`: also delete `Media` database records whose parent model no longer exists
 - `--rate-limit=10`: cap filesystem/delete operations to a given number of requests per second
 
+### Per-file responsive images
+
+Media added with `addMedia(...)->withResponsiveImages()` records that request in the `media_library_responsive_images_requested` custom property. Cleanup keeps those responsive images even when the collection does not enable them. Responsive images generated only by a collection are still removed when you disable that collection's responsive images.
+
+Media added before 11.25.4 has no marker. Cleanup cannot distinguish an earlier per-file request from a collection setting that was later disabled, so it can still delete those older responsive images. Use `--skip-conversions` to skip conversion and responsive-image cleanup until you have audited those records. `--dry-run` does not list responsive-image deletions.
+
+For an older record that you know used a per-file request, set the marker before running cleanup:
+
+```php
+$media->setCustomProperty('media_library_responsive_images_requested', true);
+$media->save();
+```
+
+Do not mark every older record automatically: that would also preserve deprecated collection-generated responsive images.
+
 ## Clearing collections from the command line
 
 To delete all media records (and their files) across your app, for a specific model, or for a specific model and collection, use `media-library:clear`:
