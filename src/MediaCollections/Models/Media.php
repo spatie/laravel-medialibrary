@@ -74,6 +74,8 @@ class Media extends Model implements Attachable, Htmlable, Responsable
 
     public const TYPE_OTHER = 'other';
 
+    public const RESPONSIVE_IMAGES_REQUESTED_CUSTOM_PROPERTY = 'media_library_responsive_images_requested';
+
     protected $guarded = [];
 
     protected $appends = ['original_url', 'preview_url'];
