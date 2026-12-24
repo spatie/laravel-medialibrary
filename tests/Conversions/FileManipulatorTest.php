@@ -23,7 +23,9 @@ it('does not perform manipulations if not necessary', function () {
         $imageFile
     );
 
-    expect($conversionTempFile)->toEqual($imageFile);
+    expect($conversionTempFile)->not->toEqual($imageFile)
+        ->and($conversionTempFile)->toBeFile()
+        ->and($imageFile)->toBeFile();
 });
 
 it('deletes temporary directory if copied file is empty or missing', function (bool $createFile) {

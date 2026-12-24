@@ -17,12 +17,16 @@ class PerformManipulationsAction
         string $imageFile,
     ): string {
 
-        if ($conversion->getManipulations()->isEmpty()) {
-            return $imageFile;
-        }
-
         if (! File::exists($imageFile)) {
             return '';
+        }
+
+        if ($conversion->getManipulations()->isEmpty()) {
+            $conversionTempFile = $this->getConversionTempFileName($media, $conversion, $imageFile);
+
+            File::copy($imageFile, $conversionTempFile);
+
+            return $conversionTempFile;
         }
 
         $conversionTempFile = $this->getConversionTempFileName($media, $conversion, $imageFile);
