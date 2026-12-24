@@ -207,8 +207,7 @@ trait InteractsWithMedia
     {
         // strip out data uri scheme information (see RFC 2397)
         if (str_contains($base64data, ';base64')) {
-            [$_, $base64data] = explode(';', $base64data);
-            [$_, $base64data] = explode(',', $base64data);
+            $base64data = Str::after($base64data, ';base64,');
         }
 
         // strict mode filters for non-base64 alphabet characters
