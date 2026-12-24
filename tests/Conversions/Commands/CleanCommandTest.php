@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskDoesNotExist;
@@ -612,3 +614,45 @@ it('will not clean media items on soft deleted models', function () {
         'id' => $media->id,
     ]);
 });
+
+it('will not clean media items on models hidden by a global scope', function (bool $useMorphMap, ?string $collectionName) {
+    $testModelClass = new class extends TestModel
+    {
+        protected static function booted(): void
+        {
+            self::addGlobalScope('hidden', fn (Builder $query) => $query->where('name', '!=', 'test'));
+        }
+    };
+
+    if ($useMorphMap) {
+        Relation::morphMap(['scoped-parent' => $testModelClass::class]);
+    }
+
+    /** @var TestModel $testModel */
+    $testModel = $testModelClass::withoutGlobalScopes()->find($this->testModel->id);
+
+    $media = $testModel->addMedia($this->getTestJpg())->preservingOriginal()->toMediaCollection('images');
+
+    $missingParent = $testModelClass::create(['name' => 'visible']);
+    $orphan = $missingParent->addMedia($this->getTestJpg())->preservingOriginal()->toMediaCollection('images');
+    DB::table('test_models')->where('id', $missingParent->id)->delete();
+
+    expect($testModelClass::find($testModel->id))->toBeNull();
+
+    $this->artisan('media-library:clean', [
+        '--delete-orphaned' => 'true',
+        'collectionName' => $collectionName,
+    ]);
+
+    $this->assertDatabaseHas('media', [
+        'id' => $media->id,
+    ]);
+    $this->assertDatabaseMissing('media', [
+        'id' => $orphan->id,
+    ]);
+    expect($this->getMediaDirectory("{$media->id}/test.jpg"))->toBeFile();
+    $this->assertFileDoesNotExist($this->getMediaDirectory("{$orphan->id}/test.jpg"));
+})->with([
+    'unfiltered' => [false, null],
+    'morph map and collection filter' => [true, 'images'],
+]);
