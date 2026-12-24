@@ -21,17 +21,13 @@ class PerformManipulationsAction
             return '';
         }
 
-        if ($conversion->getManipulations()->isEmpty()) {
-            $conversionTempFile = $this->getConversionTempFileName($media, $conversion, $imageFile);
-
-            File::copy($imageFile, $conversionTempFile);
-
-            return $conversionTempFile;
-        }
-
         $conversionTempFile = $this->getConversionTempFileName($media, $conversion, $imageFile);
 
         File::copy($imageFile, $conversionTempFile);
+
+        if ($conversion->getManipulations()->isEmpty()) {
+            return $conversionTempFile;
+        }
 
         $supportedFormats = ['jpg', 'jpeg', 'pjpg', 'png', 'gif', 'webp', 'avif'];
         if ($conversion->shouldKeepOriginalImageFormat() && in_array(strtolower($media->extension), $supportedFormats)) {
