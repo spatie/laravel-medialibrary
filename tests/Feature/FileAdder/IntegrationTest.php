@@ -21,6 +21,7 @@ use Spatie\MediaLibrary\MediaCollections\Exceptions\RequestDoesNotHaveFile;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\UnknownType;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\UnreachableUrl;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Spatie\MediaLibrary\Tests\TestSupport\PrefixOriginalFileNamer;
 use Spatie\MediaLibrary\Tests\TestSupport\RenameOriginalFileNamer;
 use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModel;
 
@@ -317,6 +318,20 @@ it('can add a file from a separate disk to the media library', function () {
 
     expect($this->getMediaDirectory("{$media->id}/test.jpg"))->toBeFile();
 });
+
+it('sanitizes and names a file from a disk exactly once', function (string $method) {
+    config()->set('media-library.file_namer', PrefixOriginalFileNamer::class);
+    $contents = file_get_contents($this->getTestJpg());
+    Storage::disk('secondMediaDisk')->put('tmp/test.jpg', $contents);
+
+    $media = $this->testModel
+        ->addMediaFromDisk('tmp/test.jpg', 'secondMediaDisk')
+        ->sanitizingFileName(fn (string $fileName) => 'clean-'.$fileName)
+        ->{$method}();
+
+    expect($media->file_name)->toBe('named-clean-test.jpg');
+    expect(Storage::disk('public')->get("{$media->id}/named-clean-test.jpg"))->toBe($contents);
+})->with(['toMediaCollection', 'toMediaCollectionFromRemote']);
 
 it('can set the order when adding a file from a disk', function (int $order) {
     Storage::disk('secondMediaDisk')->put('tmp/test.jpg', file_get_contents($this->getTestJpg()));
