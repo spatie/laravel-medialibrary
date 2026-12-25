@@ -378,13 +378,13 @@ class FileAdder
      */
     public function toMediaCollection(string $collectionName = 'default', string $diskName = ''): Media
     {
-        $sanitizedFileName = ($this->fileNameSanitizer)($this->fileName);
-        $fileName = app(config('media-library.file_namer'))->originalFileName($sanitizedFileName);
-        $this->fileName = $this->appendExtension($fileName, pathinfo($sanitizedFileName, PATHINFO_EXTENSION));
-
         if ($this->file instanceof RemoteFile) {
             return $this->toMediaCollectionFromRemote($collectionName, $diskName);
         }
+
+        $sanitizedFileName = ($this->fileNameSanitizer)($this->fileName);
+        $fileName = app(config('media-library.file_namer'))->originalFileName($sanitizedFileName);
+        $this->fileName = $this->appendExtension($fileName, pathinfo($sanitizedFileName, PATHINFO_EXTENSION));
 
         if ($this->isInstanceOfTemporaryUploadModel($this->file)) {
             return $this->toMediaCollectionFromTemporaryUpload($collectionName, $diskName, $this->fileName);
