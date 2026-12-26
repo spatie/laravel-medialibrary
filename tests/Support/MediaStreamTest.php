@@ -45,6 +45,51 @@ it('can return a stream of multiple files with the same filename', function () {
     $this->assertFileExistsInZip($temporaryDirectory->path('response.zip'), 'test (2).jpg');
 });
 
+it('skips ZIP entry names already used by another file', function () {
+    $files = [
+        ['report.txt', 'first report'],
+        ['report (1).txt', 'separate report'],
+        ['report.txt', 'second report'],
+    ];
+
+    $stream = MediaStream::create('reports.zip');
+
+    foreach ($files as [$name, $content]) {
+        $media = $this->testModel
+            ->addMediaFromString($content)
+            ->usingFileName($name)
+            ->sanitizingFileName(fn (string $fileName) => $fileName)
+            ->toMediaCollection();
+
+        $stream->addMedia($media);
+    }
+
+    $directory = (new TemporaryDirectory)->create();
+    $path = $directory->path('reports.zip');
+    $output = fopen($path, 'wb');
+
+    $stream->useZipOptions(function (array &$options) use ($output) {
+        $options['outputStream'] = $output;
+        $options['sendHttpHeaders'] = false;
+    })->getZipStream();
+
+    fclose($output);
+
+    $zip = new ZipArchive;
+    expect($zip->open($path))->toBeTrue();
+
+    try {
+        expect($zip->numFiles)->toBe(3)
+            ->and($zip->getNameIndex(2))->toBe('report (2).txt')
+            ->and($zip->getFromName('report.txt'))->toBe('first report')
+            ->and($zip->getFromName('report (1).txt'))->toBe('separate report')
+            ->and($zip->getFromName('report (2).txt'))->toBe('second report');
+    } finally {
+        $zip->close();
+        $directory->delete();
+    }
+});
+
 it('will respect the filename set by getDownloadFilename method', function () {
     $zipStreamResponse = MediaStream::create('my-media.zip')
         ->addMedia(Media::find(1))
