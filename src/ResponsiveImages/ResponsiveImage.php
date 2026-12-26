@@ -5,8 +5,8 @@ namespace Spatie\MediaLibrary\ResponsiveImages;
 use DateTimeInterface;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Spatie\MediaLibrary\MediaCollections\Filesystem;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Spatie\MediaLibrary\Support\FileRemover\FileRemoverFactory;
 use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
 use Spatie\MediaLibrary\Support\UrlGenerator\UrlGeneratorFactory;
 
@@ -132,7 +132,9 @@ class ResponsiveImage
 
         $fullPath = $path.$this->fileName;
 
-        app(Filesystem::class)->removeFile($this->media, $fullPath);
+        $disk = $this->media->conversions_disk ?: $this->media->disk;
+
+        FileRemoverFactory::create($this->media)->removeFile($fullPath, $disk);
 
         $responsiveImages = $this->media->responsive_images;
 

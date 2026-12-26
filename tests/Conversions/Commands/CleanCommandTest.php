@@ -4,6 +4,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskDoesNotExist;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Support\UrlGenerator\DefaultUrlGenerator;
@@ -318,6 +319,25 @@ it('can clean responsive images for deprecated conversions', function () {
 
     expect($media->responsive_images)->toEqual($originalResponsiveImagesContent);
     $this->assertFileDoesNotExist($deprecatedReponsiveImagesPath);
+});
+
+it('can clean responsive images for deprecated conversions on the conversions disk', function () {
+    $media = $this->testModel
+        ->addMedia($this->getTestJpg())
+        ->preservingOriginal()
+        ->storingConversionsOnDisk('secondMediaDisk')
+        ->toMediaCollection();
+
+    $fileName = 'test___deprecatedConversion_50_41.jpg';
+    $path = "{$media->id}/responsive-images/{$fileName}";
+    Storage::disk('secondMediaDisk')->put($path, 'deprecated');
+
+    $media->responsive_images = ['deprecatedConversion' => ['urls' => [$fileName]]];
+    $media->save();
+
+    $this->artisan('media-library:clean');
+
+    expect(Storage::disk('secondMediaDisk')->exists($path))->toBeFalse();
 });
 
 it('can clean responsive images for active conversions without responsive images', function () {
