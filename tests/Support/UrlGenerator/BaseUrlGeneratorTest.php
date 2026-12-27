@@ -85,3 +85,24 @@ it('correctly encodes percent signs in filenames when getting url', function () 
     expect($media->getUrl())->toContain('IMG_5405%2520copy.jpg');
     expect($media->getPath())->toContain('IMG_5405%20copy.jpg');
 });
+
+it('correctly encodes percent signs in filenames when the s3 disk has a custom url', function () {
+    config()->set('filesystems.disks.s3_disk', [
+        'driver' => 's3',
+        'key' => 'test',
+        'secret' => 'test',
+        'region' => 'test',
+        'bucket' => 'test',
+        'url' => 'https://cdn.example.com',
+    ]);
+
+    $media = $this->testModelWithConversion->addMedia($this->getTestJpg())
+        ->usingFileName('IMG_5405%20copy.jpg')
+        ->toMediaCollection();
+
+    $media->disk = 's3_disk';
+    $media->conversions_disk = 's3_disk';
+
+    expect($media->getUrl())->toEqual("https://cdn.example.com/{$media->id}/IMG_5405%2520copy.jpg");
+    expect($media->getUrl('thumb'))->toEqual("https://cdn.example.com/{$media->id}/conversions/IMG_5405%2520copy-thumb.jpg");
+});
