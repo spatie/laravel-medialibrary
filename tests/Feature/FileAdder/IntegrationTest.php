@@ -448,6 +448,16 @@ test('the file name can be modified using a file namer', function () {
     $this->assertFileExists($this->getMediaDirectory($media->id.'/renamed_original_file.jpg'));
 });
 
+test('add media from disk applies a custom file namer only once', function () {
+    config()->set('media-library.file_namer', RenameOriginalFileNamer::class);
+
+    $media = $this->testModel
+        ->addMediaFromDisk('tmp/test.jpg', 'secondMediaDisk')
+        ->toMediaCollection();
+
+    expect($media->file_name)->toEqual('renamed_original_file.jpg');
+});
+
 test('the file name can be modified using custom sanitizing and default file namer', function () {
     $media = $this->testModel
         ->addMedia($this->getTestJpg())
