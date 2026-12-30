@@ -9,6 +9,7 @@ use Spatie\MediaLibrary\ResponsiveImages\Events\ResponsiveImagesGeneratedEvent;
 use Spatie\MediaLibrary\ResponsiveImages\ResponsiveImageGenerator;
 use Spatie\MediaLibrary\ResponsiveImages\TinyPlaceholderGenerator\TinyPlaceholderGenerator;
 use Spatie\MediaLibrary\Support\FileRemover\DefaultFileRemover;
+use Spatie\MediaLibrary\Tests\Support\PathGenerator\CustomDirectoryStructurePathGenerator;
 use Spatie\MediaLibrary\Tests\TestSupport\TestCustomPathGenerator;
 use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModel;
 
@@ -247,5 +248,29 @@ it('keeps the responsive images of a conversion whose name starts with another c
 
     foreach ($fileNames as $fileName) {
         expect($this->getTempDirectory("media/1/responsive-images/{$fileName}"))->toBeFile();
+    }
+});
+
+it('keeps the responsive images of a file in the same directory whose name ends with the same name', function () {
+    config()->set('media-library.path_generator', CustomDirectoryStructurePathGenerator::class);
+
+    $otherMedia = $this->testModel
+        ->addMedia($this->getTestJpg())
+        ->preservingOriginal()
+        ->usingFileName('my-test.jpg')
+        ->withResponsiveImages()
+        ->toMediaCollection();
+
+    $this->testModel
+        ->addMedia($this->getTestJpg())
+        ->withResponsiveImages()
+        ->toMediaCollection();
+
+    $fileNames = $otherMedia->fresh()->responsiveImages()->getFilenames();
+
+    expect($fileNames)->not->toBeEmpty();
+
+    foreach ($fileNames as $fileName) {
+        expect($this->getTempDirectory("media/my-images/cri/{$fileName}"))->toBeFile();
     }
 });

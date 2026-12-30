@@ -400,8 +400,8 @@ class Filesystem
 
         $allFilePaths = $disk->allFiles($responsiveImagesDirectory);
 
-        // Match the width and height too, so `thumb` does not match `thumbnail`
-        $pattern = '/'.preg_quote($mediaFilename.'___'.$conversionName, '/').'_\d+_\d+\./';
+        // Match the whole name, so `thumb` does not match `thumbnail` and `photo` does not match `my-photo`
+        $pattern = '/(^|\/)'.preg_quote($mediaFilename.'___'.$conversionName, '/').'_\d+_\d+\./';
 
         $responsiveImagePaths = array_filter(
             $allFilePaths,
