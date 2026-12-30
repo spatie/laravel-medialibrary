@@ -40,15 +40,10 @@ class MediaObserver
         $original = $media->getOriginal('manipulations');
 
         if ($media->manipulations !== $original) {
-            $eventDispatcher = Media::getEventDispatcher();
-            Media::unsetEventDispatcher();
-
             /** @var FileManipulator $fileManipulator */
             $fileManipulator = app(FileManipulator::class);
 
-            $fileManipulator->createDerivedFiles($media);
-
-            Media::setEventDispatcher($eventDispatcher);
+            Media::withoutEvents(fn () => $fileManipulator->createDerivedFiles($media));
         }
     }
 
