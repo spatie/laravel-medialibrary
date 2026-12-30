@@ -390,6 +390,14 @@ class Filesystem
 
     public function removeResponsiveImages(Media $media, string $conversionName = 'media_library_original'): void
     {
+        $this->filesystem
+            ->disk($media->conversions_disk ?: $media->disk)
+            ->delete($this->getResponsiveImagePaths($media, $conversionName));
+    }
+
+    /** @return array<int, string> */
+    public function getResponsiveImagePaths(Media $media, string $conversionName = 'media_library_original'): array
+    {
         /** @var FileNamer $fileNamer */
         $fileNamer = app(config('media-library.file_namer'));
         $mediaFilename = $fileNamer->responsiveFileName($media->name);
@@ -403,12 +411,10 @@ class Filesystem
         // Match the width and height too, so `thumb` does not match `thumbnail`
         $pattern = '/'.preg_quote($mediaFilename.'___'.$conversionName, '/').'_\d+_\d+\./';
 
-        $responsiveImagePaths = array_filter(
+        return array_values(array_filter(
             $allFilePaths,
             static fn (string $path) => Str::isMatch($pattern, $path)
-        );
-
-        $disk->delete($responsiveImagePaths);
+        ));
     }
 
     public function syncFileNames(Media $media): void
