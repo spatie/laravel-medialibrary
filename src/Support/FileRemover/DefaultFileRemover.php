@@ -4,14 +4,20 @@ namespace Spatie\MediaLibrary\Support\FileRemover;
 
 use Exception;
 use Illuminate\Contracts\Filesystem\Factory;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Spatie\MediaLibrary\Conversions\ConversionCollection;
 use Spatie\MediaLibrary\MediaCollections\Filesystem;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Support\FileNamer\FileNamer;
+use Spatie\MediaLibrary\Support\PathGenerator\DefaultPathGenerator;
 use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
 
 class DefaultFileRemover implements FileRemover
 {
+    /** @var array<int|string, Collection<int, Media>> */
+    protected array $mediaSharingFiles = [];
+
     public function __construct(protected Filesystem $mediaFileSystem, protected Factory $filesystem) {}
 
     public function removeAllFiles(Media $media): void
@@ -40,7 +46,7 @@ class DefaultFileRemover implements FileRemover
                         $allFilePaths,
                         static fn (string $path) => Str::afterLast($path, '/') === $media->file_name
                     );
-                    foreach ($imagePaths as $imagePath) {
+                    foreach ($this->rejectPathsInUse($media, $disk, $imagePaths) as $imagePath) {
                         $this->filesystem->disk($disk)->delete($imagePath);
                     }
 
@@ -68,7 +74,7 @@ class DefaultFileRemover implements FileRemover
                         $conversions,
                     );
                     $imagePaths = array_intersect($allFilePaths, $conversionsFilePaths);
-                    foreach ($imagePaths as $imagePath) {
+                    foreach ($this->rejectPathsInUse($media, $disk, $imagePaths) as $imagePath) {
                         $this->filesystem->disk($disk)->delete($imagePath);
                     }
 
@@ -109,7 +115,7 @@ class DefaultFileRemover implements FileRemover
                         ),
                     );
 
-                    foreach ($imagePaths as $imagePath) {
+                    foreach ($this->rejectPathsInUse($media, $disk, $imagePaths) as $imagePath) {
                         $this->filesystem->disk($disk)->delete($imagePath);
                     }
 
@@ -141,5 +147,96 @@ class DefaultFileRemover implements FileRemover
     public function removeFile(string $path, string $disk): void
     {
         $this->filesystem->disk($disk)->delete($path);
+    }
+
+    /**
+     * Media items stored in a shared directory can point to the same files.
+     *
+     * @param  array<int, string>  $paths
+     * @return array<int, string>
+     */
+    protected function rejectPathsInUse(Media $media, string $disk, array $paths): array
+    {
+        if ($paths === []) {
+            return [];
+        }
+
+        $pathsInUse = $this->getMediaSharingFiles($media)
+            ->flatMap(fn (Media $otherMedia) => $this->getPathsOnDisk($otherMedia, $disk))
+            ->flip();
+
+        return array_values(array_filter(
+            $paths,
+            static fn (string $path) => ! $pathsInUse->has(ltrim($path, '/')),
+        ));
+    }
+
+    /** @return Collection<int, Media> */
+    protected function getMediaSharingFiles(Media $media): Collection
+    {
+        return $this->mediaSharingFiles[$media->getKey()] ??= $this->findMediaSharingFiles($media);
+    }
+
+    /** @return Collection<int, Media> */
+    protected function findMediaSharingFiles(Media $media): Collection
+    {
+        // The default path generator gives every media item its own directory
+        if (PathGeneratorFactory::create($media)::class === DefaultPathGenerator::class) {
+            return collect();
+        }
+
+        $directories = $this->getDirectories($media);
+
+        // `test.jpg` and `test.png` can both have a `test-thumb.jpg` conversion, so ignore the extension
+        $baseName = pathinfo($media->file_name, PATHINFO_FILENAME);
+
+        return $media->newQueryWithoutScopes()
+            ->whereKeyNot($media->getKey())
+            ->where(fn ($query) => $query
+                ->whereIn('file_name', [$media->file_name, $baseName])
+                ->orWhere('file_name', 'like', "{$baseName}.%"))
+            ->lazyById()
+            ->filter(fn (Media $otherMedia) => collect($this->getDirectories($otherMedia))
+                ->contains(fn (string $directory, string $type) => str_starts_with($directory, $directories[$type])))
+            ->values()
+            ->collect();
+    }
+
+    /** @return array<string, string> */
+    protected function getDirectories(Media $media): array
+    {
+        $pathGenerator = PathGeneratorFactory::create($media);
+
+        return array_map(static fn (string $directory) => ltrim($directory, '/'), [
+            'original' => $pathGenerator->getPath($media),
+            'conversions' => $pathGenerator->getPathForConversions($media),
+            'responsiveImages' => $pathGenerator->getPathForResponsiveImages($media),
+        ]);
+    }
+
+    /** @return array<int, string> */
+    protected function getPathsOnDisk(Media $media, string $disk): array
+    {
+        $directories = $this->getDirectories($media);
+
+        $paths = [];
+
+        if ($media->disk === $disk) {
+            $paths[] = $directories['original'].$media->file_name;
+        }
+
+        if (($media->conversions_disk ?: $media->disk) === $disk) {
+            foreach (ConversionCollection::createForMedia($media)->getConversions($media->collection_name) as $conversion) {
+                $paths[] = ltrim($media->getPathRelativeToRoot($conversion->getName()), '/');
+            }
+
+            foreach (array_keys($media->responsive_images ?? []) as $generatedFor) {
+                foreach ($media->responsiveImages($generatedFor)->getFilenames() as $fileName) {
+                    $paths[] = $directories['responsiveImages'].$fileName;
+                }
+            }
+        }
+
+        return $paths;
     }
 }
