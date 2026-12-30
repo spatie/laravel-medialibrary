@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -12,6 +13,11 @@ use Spatie\MediaLibrary\Tests\TestSupport\TestCustomPathGenerator;
 use Spatie\MediaLibrary\Tests\TestSupport\TestFileNamer;
 use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModel;
 use Spatie\MediaLibrary\Tests\TestSupport\TestPathGenerator;
+
+dataset('file removers', [
+    'default' => DefaultFileRemover::class,
+    'file based' => FileBaseFileRemover::class,
+]);
 
 it('will remove the files when deleting an object that has media', function () {
     $media = $this->testModel->addMedia($this->getTestJpg())->toMediaCollection('images');
@@ -175,6 +181,133 @@ it('will NOT remove other files within the same folder when deleting a media obj
     expect(File::exists($media->getPath()))->toBeFalse();
     expect(File::exists($media2->getPath()))->toBeTrue();
 });
+
+it('keeps the new file when replacing a single file with one that has the same name in a shared directory', function (string $fileRemover) {
+    config(['media-library.path_generator' => CustomDirectoryStructurePathGenerator::class]);
+    config(['media-library.file_remover_class' => $fileRemover]);
+
+    $testModelClass = new class extends TestModel
+    {
+        public function registerMediaCollections(): void
+        {
+            $this->addMediaCollection('report')->singleFile();
+        }
+    };
+
+    $testModel = $testModelClass::find($this->testModel->id);
+
+    $first = $testModel->addMediaFromString('first')->usingFileName('report.txt')->toMediaCollection('report');
+    $second = $testModel->addMediaFromString('second')->usingFileName('report.txt')->toMediaCollection('report');
+
+    expect(Media::find($first->id))->toBeNull();
+    expect(Media::find($second->id))->not->toBeNull();
+    expect(Storage::disk('public')->allFiles())->toBe(['my-images/report.txt']);
+    expect(Storage::disk('public')->get('my-images/report.txt'))->toBe('second');
+})->with('file removers');
+
+it('keeps the original, conversions and responsive images that another media item still uses', function (string $fileRemover, string $conversionsDisk) {
+    config(['media-library.path_generator' => CustomDirectoryStructurePathGenerator::class]);
+    config(['media-library.file_remover_class' => $fileRemover]);
+
+    $addMedia = fn () => $this->testModelWithResponsiveImages
+        ->addMedia($this->getTestJpg())
+        ->preservingOriginal()
+        ->withResponsiveImages()
+        ->storingConversionsOnDisk($conversionsDisk)
+        ->toMediaCollection();
+
+    $storedFiles = fn () => collect(['public', 'secondMediaDisk'])
+        ->flatMap(fn (string $disk) => collect(Storage::disk($disk)->allFiles())
+            ->mapWithKeys(fn (string $path) => ["{$disk}:{$path}" => sha1(Storage::disk($disk)->get($path))]))
+        ->all();
+
+    $first = $addMedia();
+    $second = $addMedia();
+
+    $filesBeforeDelete = $storedFiles();
+
+    expect($filesBeforeDelete)->toHaveKeys([
+        'public:my-images/test.jpg',
+        "{$conversionsDisk}:my-images/c/test-thumb.jpg",
+        "{$conversionsDisk}:my-images/cri/test___thumb_50_41.jpg",
+        "{$conversionsDisk}:my-images/cri/test___media_library_original_340_280.jpg",
+    ]);
+
+    $first->fresh()->delete();
+
+    expect($storedFiles())->toBe($filesBeforeDelete);
+
+    $second->fresh()->delete();
+
+    expect(Storage::disk('public')->exists('my-images/test.jpg'))->toBeFalse();
+    expect(Storage::disk($conversionsDisk)->exists('my-images/c/test-thumb.jpg'))->toBeFalse();
+    expect(Storage::disk($conversionsDisk)->exists('my-images/cri/test___thumb_50_41.jpg'))->toBeFalse();
+})->with('file removers')->with(['public', 'secondMediaDisk']);
+
+it('keeps conversions that are shared with a file that has a different extension', function (string $fileRemover) {
+    config(['media-library.path_generator' => CustomDirectoryStructurePathGenerator::class]);
+    config(['media-library.file_remover_class' => $fileRemover]);
+
+    $jpg = $this->testModelWithConversion->addMedia($this->getTestJpg())->toMediaCollection();
+    $png = $this->testModelWithConversion->addMedia($this->getTestPng())->toMediaCollection();
+
+    expect($jpg->getPath('thumb'))->toBe($png->getPath('thumb'));
+
+    $thumb = file_get_contents($png->getPath('thumb'));
+
+    $jpg->delete();
+
+    expect(File::exists($jpg->getPath()))->toBeFalse();
+    expect(File::exists($png->getPath()))->toBeTrue();
+    expect(file_get_contents($png->getPath('thumb')))->toBe($thumb);
+})->with('file removers');
+
+it('keeps a file with the same name in a nested directory of another media item', function (string $fileRemover) {
+    $pathGenerator = new class extends DefaultPathGenerator
+    {
+        protected function getBasePath(Media $media): string
+        {
+            return $media->collection_name;
+        }
+    };
+
+    config(['media-library.path_generator' => $pathGenerator::class]);
+    config(['media-library.file_remover_class' => $fileRemover]);
+
+    $parent = $this->testModel->addMediaFromString('parent')->usingFileName('report.txt')->toMediaCollection('reports');
+    $this->testModel->addMediaFromString('nested')->usingFileName('report.txt')->toMediaCollection('reports/2026');
+
+    $parent->delete();
+
+    expect(Storage::disk('public')->allFiles())->toBe(['reports/2026/report.txt']);
+    expect(Storage::disk('public')->get('reports/2026/report.txt'))->toBe('nested');
+})->with('file removers');
+
+it('does not look for other media when the default path generator is used', function (string $fileRemover) {
+    config(['media-library.file_remover_class' => $fileRemover]);
+
+    $media = $this->testModel->addMedia($this->getTestJpg())->toMediaCollection();
+
+    DB::enableQueryLog();
+
+    $media->delete();
+
+    expect(collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query) => str_contains($query, 'file_name')))->toBeEmpty();
+    expect(Storage::disk('public')->allFiles())->toBe([]);
+})->with('file removers');
+
+it('will remove a file when another media item has the same path on a different disk', function (string $fileRemover) {
+    config(['media-library.path_generator' => CustomDirectoryStructurePathGenerator::class]);
+    config(['media-library.file_remover_class' => $fileRemover]);
+
+    $first = $this->testModel->addMediaFromString('first')->usingFileName('report.txt')->toMediaCollection('default', 'public');
+    $this->testModel->addMediaFromString('second')->usingFileName('report.txt')->toMediaCollection('default', 'secondMediaDisk');
+
+    $first->delete();
+
+    expect(Storage::disk('public')->allFiles())->toBe([]);
+    expect(Storage::disk('secondMediaDisk')->get('my-images/report.txt'))->toBe('second');
+})->with('file removers');
 
 it('will remove conversion files when using custom file namer', function () {
     config(['media-library.path_generator' => DefaultPathGenerator::class]);
