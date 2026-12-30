@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Event;
+use Spatie\MediaLibrary\Conversions\Events\ConversionWillStartEvent;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModel;
 
@@ -76,4 +78,22 @@ it('will not create derived files when manipulations have not changed', function
     $modificationTimeAfterManipulationChanged = filemtime($media->getPath('update_test'));
 
     expect($modificationTimeAfterManipulationChanged)->toEqual($conversionModificationTime);
+});
+
+it('keeps dispatching model events when creating the derived files fails', function () {
+    $media = $this->testModelWithConversion->addMedia($this->getTestJpg())->toMediaCollection('images');
+
+    Event::listen(ConversionWillStartEvent::class, function () {
+        throw new RuntimeException('Conversion failed');
+    });
+
+    expect(fn () => $media->update(['manipulations' => ['thumb' => ['width' => [10]]]]))
+        ->toThrow(RuntimeException::class, 'Conversion failed');
+
+    $path = $media->getPath();
+    expect($path)->toBeFile();
+
+    $media->delete();
+
+    expect($path)->not->toBeFile();
 });
