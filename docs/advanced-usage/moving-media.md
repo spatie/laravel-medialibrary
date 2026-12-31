@@ -13,6 +13,8 @@ $movedMediaItem = $mediaItem->move($anotherModel, 'new-collection', 's3');
 
 Under the hood, `move()` copies the file to `$anotherModel`, creates a **new** `Media` record (with a new `id` and `uuid`), transfers `name`, `custom_properties`, and `manipulations`, runs any conversions defined on `$anotherModel`, and force-deletes the original `Media` record.
 
+When the file cannot be read from its disk, a `DiskCannotBeAccessed` exception is thrown and the original media is left untouched.
+
 You can also pass a new filename as the fourth argument:
 
 ```php

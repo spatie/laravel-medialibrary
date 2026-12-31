@@ -1,5 +1,8 @@
 <?php
 
+use Illuminate\Support\Facades\Storage;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskCannotBeAccessed;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Tests\TestSupport\TestModels\TestModel;
 
 it('can move media from one model to another', function () {
@@ -54,4 +57,35 @@ it('can move media from one model to another on a specific disk', function () {
     expect($anotherModel->id)->toEqual($movedMedia->model->id);
     expect('custom-name')->toEqual($movedMedia->name);
     expect('custom-property-value')->toEqual($movedMedia->getCustomProperty('custom-property-name'));
+});
+
+it('keeps the original media when its file cannot be read', function (string $method) {
+    $media = TestModel::create(['name' => 'test'])
+        ->addMedia($this->getTestJpg())
+        ->toMediaCollection();
+
+    $contents = file_get_contents($media->getPath());
+
+    $disk = Mockery::mock(Storage::disk('public'));
+    $disk->shouldReceive('readStream')->once()->andReturnNull();
+    Storage::set('public', $disk);
+
+    $anotherModel = TestModel::create(['name' => 'another-test']);
+
+    expect(fn () => $media->{$method}($anotherModel))->toThrow(DiskCannotBeAccessed::class);
+
+    expect(Media::query()->pluck('id')->all())->toBe([$media->id])
+        ->and(file_get_contents($media->getPath()))->toBe($contents);
+})->with(['move', 'copy']);
+
+it('can move an empty file', function () {
+    $path = $this->getTempDirectory('empty.txt');
+    touch($path);
+
+    $media = TestModel::create(['name' => 'test'])->addMedia($path)->toMediaCollection();
+
+    $movedMedia = $media->move(TestModel::create(['name' => 'another-test']));
+
+    expect($movedMedia->size)->toBe(0)
+        ->and($movedMedia->getPath())->toBeFile();
 });
