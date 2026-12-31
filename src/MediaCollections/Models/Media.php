@@ -23,6 +23,7 @@ use Spatie\MediaLibrary\Conversions\Conversion;
 use Spatie\MediaLibrary\Conversions\ConversionCollection;
 use Spatie\MediaLibrary\Conversions\ImageGenerators\ImageGeneratorFactory;
 use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\DiskCannotBeAccessed;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\InvalidConversion;
 use Spatie\MediaLibrary\MediaCollections\FileAdder;
 use Spatie\MediaLibrary\MediaCollections\Filesystem;
@@ -501,6 +502,13 @@ class Media extends Model implements Attachable, Htmlable, Responsable
         $filesystem = app(Filesystem::class);
 
         $filesystem->copyFromMediaLibrary($this, $temporaryFile);
+
+        // Disks that do not throw return no stream when a file cannot be read, which leaves an empty file
+        if ($this->size > 0 && filesize($temporaryFile) === 0) {
+            $temporaryDirectory->delete();
+
+            throw DiskCannotBeAccessed::create($this->disk);
+        }
 
         $fileAdder = $model
             ->addMedia($temporaryFile)
